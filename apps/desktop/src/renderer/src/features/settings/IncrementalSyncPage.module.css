@@ -1,0 +1,114 @@
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md-tight);
+  padding: var(--spacing-md);
+}
+
+.syncStatusBlock {
+  margin-top: var(--spacing-sm);
+}
+
+.progressTrack {
+  height: 3px;
+  background: var(--bg-surface-low);
+  border-radius: var(--radius-2xs);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-2xs);
+  transition: width var(--duration-moderate) ease;
+}
+
+.progressMeta {
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+}
+
+.syncCompletedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs-plus);
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+}
+
+.syncCompletedIcon {
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.historyScroll {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: var(--spacing-md);
+  box-sizing: border-box;
+}
+
+.historyEmpty {
+  margin: 0;
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-tertiary);
+}
+
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.historyRow {
+  display: grid;
+  grid-template-columns: 150px 96px 1fr 84px;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--settings-font-meta-size);
+}
+
+.historyTime {
+  color: var(--text-secondary);
+}
+
+.historyTrigger {
+  color: var(--text-tertiary);
+}
+
+.historyCounts {
+  color: var(--text-secondary);
+}
+
+.historyOutcome {
+  color: var(--text-tertiary);
+  text-align: right;
+}
+
+.statusLine {
+  font-size: var(--settings-font-meta-size);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.statusMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md-tight);
+  font-size: var(--settings-font-micro-size);
+  color: var(--text-tertiary);
+}
+
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}

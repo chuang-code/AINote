@@ -1,0 +1,10 @@
+beforeProject { p ->
+    if (p.path == ':app') {
+        p.pluginManager.withPlugin('com.android.application') {
+            p.androidComponents.finalizeDsl { android ->
+                android.defaultConfig.applicationId = 'com.ainote.cloudlab'
+                android.buildTypes.release.signingConfig = android.signingConfigs.debug
+            }
+        }
+    }
+}
