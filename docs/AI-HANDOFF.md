@@ -24,6 +24,10 @@
 - `D:\AINote-Cloud-Test\BuildTools\build-personal-to-d.ps1 -Platform Android` 目前有保护性禁用，不能当作可用的自动构建脚本。Android 隔离构建应在独立临时工程完成 Expo prebuild，应用 `plain-splash-patch.mjs`，使用 E 盘现有依赖，再将 APK 复制到 D 盘。不要在现用源码的 Android 工程里随意执行会清空配置的 `prebuild --clean`。
 - 构建后检查**最终成品**的包名、存储权限、`allowBackup`、签名和实际数据路径。临时目录如果包含指向源码/依赖的 junction，必须先确认目标并安全断开链接；不要递归删除链接指向的真实仓库或数据。
 
+## AINote 发版约定
+
+每次发布新版本，默认将 Windows x64 安装版 EXE、Windows x64 免安装 ZIP 和 Android ARM64 APK 一起打包，上传到 `chuang-code/AINote` 同一 GitHub Release。使用 `ainote-v<版本>` 标签，三件齐全后再发布并返回三个下载链接。按 [AINote 发版步骤](ainote-windows-installer.md#三件套发布流程) 运行 `scripts/ainote-release.ps1`。本地构建和普通源码提交不自动发布。
+
 ## 自建云运行与部署
 
 - 部署步骤、备份和恢复说明见 [自建云部署与维护](ainote-cloud-deployment.md)。默认服务只监听本机 `127.0.0.1:3100`；根路径是 Web 控制台，`/health` 是健康检查。此机器上的 3100 是已运行的现有服务，不是可随意写入的测试库。

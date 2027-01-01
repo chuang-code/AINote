@@ -30,6 +30,7 @@
     "prebuild": "node ../../scripts/sync-all.mjs",
     "build": "npm run typecheck && electron-vite build",
     "build:bundle": "electron-vite build",
+    "build:personal:installer": "node scripts/build-personal-installer.mjs",
     "build:personal": "node scripts/build-personal.mjs",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3,sqlite-vec",
     "electron-builder": "node scripts/ensure-not-running.mjs && node scripts/ensure-electron-native.mjs --binary-only && npm run rebuild:native && node scripts/electron-builder.mjs",
