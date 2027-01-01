@@ -49,7 +49,12 @@ describe(
     })
 
     function createDevice(deviceId: string, config?: SimulatedSyncDeviceOptions['config']) {
-      const device = new SimulatedSyncDevice({ deviceId, cloudStore: cloud, config })
+      // 注册表同步属于 WebDAV 的既有行为；自建 S3 将其保留为设备本地文件。
+      const device = new SimulatedSyncDevice({
+        deviceId,
+        cloudStore: cloud,
+        config: { target: 'webdav', ...config }
+      })
       devices.push(device)
       return device
     }

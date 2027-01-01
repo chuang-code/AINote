@@ -11,6 +11,7 @@ import {
   validateCloudEndpoint,
   normalizePersistedDekByScope,
   resolveEffectiveAccessTokenExpiresAtMs,
+  resolvePersistedApiBaseUrlExplicit,
   resolvePersistedDekForUser,
   type BaiShouCloudKeyEnvelopeDto,
   type BaiShouCloudOrderRecordDto,
@@ -31,6 +32,8 @@ export interface PersistedCloudSessionEnvelope {
 
 export interface PersistedCloudSessionData {
   apiBaseUrl: string
+  /** 用户是否显式保存过服务器地址；旧数据缺省视为 true。 */
+  apiBaseUrlExplicit?: boolean
   deviceId: string
   user: BaiShouCloudUserDto | null
   accessToken: string
@@ -63,6 +66,7 @@ export function createEmptySessionData(): PersistedCloudSessionData {
       process.env.AINOTE_CLOUD_LAB === '1'
         ? 'http://127.0.0.1:3100'
         : DEFAULT_BAISHOU_CLOUD_API_URL,
+    apiBaseUrlExplicit: false,
     deviceId: `desktop-${crypto.randomUUID()}`,
     user: null,
     accessToken: '',
@@ -135,6 +139,7 @@ export function decodeSessionEnvelope(envelope: PersistedCloudSessionEnvelope): 
     migrated,
     data: {
       apiBaseUrl,
+      apiBaseUrlExplicit: resolvePersistedApiBaseUrlExplicit(parsed.apiBaseUrlExplicit),
       deviceId: parsed.deviceId || fallback.deviceId,
       user: parsed.user ?? null,
       accessToken,

@@ -3,4 +3,5 @@ export interface NativeAboutSettingsCardProps {
   onNavigatePrivacy: () => void
   onOpenFeedback: () => void
   embedded?: boolean
+  personalBuild?: boolean
 }

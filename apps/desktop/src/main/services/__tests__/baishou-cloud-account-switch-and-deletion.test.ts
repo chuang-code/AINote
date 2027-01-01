@@ -255,7 +255,7 @@ describe('Desktop Official Cloud Logout DEK Purge, Sibling Workspace Switch & Co
     expect(deletionSrc).toContain('cancelAccountDeletion')
     expect(deletionSrc).toContain('account_delete_cancel_btn')
     expect(agreementSrc).toContain('getLegalAgreement')
-    expect(agreementSrc).toContain('BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN')
+    expect(agreementSrc).toContain('resolveBaiShouCloudUserAgreementMarkdown')
   })
 
   it('hydrates remote GET /v1/billing/orders into empty desktop cache and falls back to local cache when offline', async () => {

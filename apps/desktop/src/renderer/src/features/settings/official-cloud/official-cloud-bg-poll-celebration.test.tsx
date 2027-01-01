@@ -190,7 +190,7 @@ describe('Desktop Official Cloud Background Polling After Modal Close & Single C
     vi.useRealTimers()
   })
 
-  it('keeps celebration confirm button right-aligned in CSS and mounts DesktopOfficialCloudCelebrationHost in App.tsx', () => {
+  it('keeps the legacy celebration styling but does not mount the payment host in App.tsx', () => {
     const celebrateCss = fs.readFileSync(
       path.resolve(__dirname, './OfficialCloudCelebrationModal.module.css'),
       'utf8'
@@ -199,7 +199,7 @@ describe('Desktop Official Cloud Background Polling After Modal Close & Single C
     expect(celebrateCss).toContain('justify-content: flex-end')
 
     const appSrc = fs.readFileSync(path.resolve(__dirname, '../../../App.tsx'), 'utf8')
-    expect(appSrc).toContain('<DesktopOfficialCloudCelebrationHost />')
+    expect(appSrc).not.toContain('<DesktopOfficialCloudCelebrationHost />')
   })
 
   it('continues polling in background after user closes checkout modal and pops global celebration modal exactly once on paid', async () => {

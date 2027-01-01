@@ -7,6 +7,7 @@
  * - CI=true（GitHub Actions 自动设置）：跳过全量清缓存、启用 Gradle 构建缓存
  * - SKIP_SYNC=1：跳过 sync（workflow 已执行时）
  * - SKIP_DIARY_EDITOR_BUILD=1：跳过 diary-editor 打包（workflow 已执行时，仅校验产物）
+ * - AINOTE_RELEASE_OUT：指定最终 APK 输出目录（默认仓库 release/）
  * - BAISHOU_RELEASE_FULL_CLEAN=1：强制全量清缓存 + --no-build-cache（排查陈旧产物时用）
  * - ANDROID_*：CI 在 prebuild 清除 android/ 后，可由 setup-android-signing 从环境变量恢复签名
  *
@@ -252,7 +253,9 @@ if (!existsSync(apkSrc)) {
 }
 
 const version = JSON.parse(readFileSync(path.join(mobileRoot, 'src/version.json'), 'utf8')).version
-const outDir = path.join(repoRoot, 'release')
+const outDir = process.env.AINOTE_RELEASE_OUT
+  ? path.resolve(process.env.AINOTE_RELEASE_OUT)
+  : path.join(repoRoot, 'release')
 mkdirSync(outDir, { recursive: true })
 const apkDest = path.join(outDir, `BaiShou-v${version}-Android.apk`)
 copyFileSync(apkSrc, apkDest)

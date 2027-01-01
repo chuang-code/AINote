@@ -26,6 +26,7 @@ import {
   Wifi
 } from 'lucide-react'
 import { SETTINGS_HUB_PREFIX } from '../../features/settings/settings-route.util'
+import { resolveCloudNavLabel } from '../../features/settings/official-cloud/official-cloud-personal-copy'
 
 export const SIDEBAR_NAV_ICON_SIZE = 18
 
@@ -197,6 +198,7 @@ export interface SidebarNavItemView {
 
 export function buildSidebarNavItems(t: TFunction): Record<SidebarNavId, SidebarNavItemView> {
   const icon = sidebarNavIcon
+  const cloudNavLabel = resolveCloudNavLabel()
   return {
     diary: { icon: icon(<BookOpen />), label: t('diary.title', '日记'), path: '/diary' },
     companion: {
@@ -236,7 +238,7 @@ export function buildSidebarNavItems(t: TFunction): Record<SidebarNavId, Sidebar
     },
     'official-cloud': {
       icon: icon(<Cloud />),
-      label: t('settings.official_cloud_sync', '官方云同步'),
+      label: t(cloudNavLabel.key, cloudNavLabel.fallback),
       path: `${SETTINGS_HUB_PREFIX}/official-cloud`
     },
     'ai-services': {

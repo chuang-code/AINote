@@ -136,9 +136,7 @@ describe('mobile first-launch privacy consent gate & 4-locale i18n symmetry', ()
     expect(rootLayoutSrc).not.toContain('LegacyMigrationPrompt')
     expect(bootstrapCoreSrc).not.toContain('detectFlutterLegacyMigrationPending')
     expect(rootLayoutSrc).toContain('{privacyAccepted ? <MobileBirthdayCelebrationHost /> : null}')
-    expect(rootLayoutSrc).toContain(
-      '{privacyAccepted ? <OfficialCloudMobileGlobalCelebrationHost /> : null}'
-    )
+    expect(rootLayoutSrc).not.toContain('OfficialCloudMobileGlobalCelebrationHost')
     expect(rootLayoutSrc).toContain('if (!privacyAccepted) return')
     expect(finalizeRuntimeSrc).toContain('isMobileClientPrivacyAccepted()')
     expect(settingsAboutGroupSrc).not.toContain('MobileClientPrivacyPolicyModal')

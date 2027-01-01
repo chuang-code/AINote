@@ -1,5 +1,9 @@
 {
   "about": {
+    "ainote_title": "About AINote",
+    "ainote_project": "Project",
+    "ainote_personal": "AINote Personal Edition",
+    "ainote_origin": "Based on BaiShou",
     "title": "About BaiShou",
     "app_name": "BaiShou",
     "developer_label": "Developers",

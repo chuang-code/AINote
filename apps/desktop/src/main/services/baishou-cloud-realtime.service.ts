@@ -235,6 +235,11 @@ export class DesktopBaiShouCloudRealtimeService {
 
   private startLoop(): void {
     if (!this.desiredActive) return
+    if (baishouCloudSessionStore.isPersonalEndpointBlocked()) {
+      this.running = false
+      this.setConnectionStatus('idle')
+      return
+    }
     const session = baishouCloudSessionStore.getSessionState()
     const rawData = baishouCloudSessionStore.getData()
     const subOk =
@@ -328,6 +333,11 @@ export class DesktopBaiShouCloudRealtimeService {
 
   private async connectOnce(runGen: number, allowRefresh = true): Promise<void> {
     if (!this.desiredActive || runGen !== this.generation) return
+    if (baishouCloudSessionStore.isPersonalEndpointBlocked()) {
+      this.running = false
+      this.setConnectionStatus('idle')
+      return
+    }
     const rawData = baishouCloudSessionStore.getData()
     const baseUrl = normalizeBaiShouCloudApiBaseUrl(rawData.apiBaseUrl)
     if (!baseUrl || !rawData.accessToken || baishouCloudSessionStore.getDekHex().length !== 64) {

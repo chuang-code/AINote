@@ -13,6 +13,8 @@ import {
   formatOfficialCloudDeviceIp,
   resolvePlanActionKind
 } from '../official-cloud-mobile.utils'
+import { buildMobileAccountQuotaRows } from '../official-cloud-quota-help.util'
+import { BAISHOU_CLOUD_FALLBACK_PLANS } from '@baishou/shared'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const screenDir = join(here, '..')
@@ -43,14 +45,40 @@ describe('OfficialCloudSyncScreen Round 4 mobile overhaul (#1-#6, #8, #10, #11, 
     const accountSrc = readScreenFile('OfficialCloudMobileAccountCard.tsx')
     expect(accountSrc).toContain('pickAndCompressOfficialCloudAvatarDataUrl')
     expect(accountSrc).toContain('updateProfile({ avatarUrl: picked.dataUrl })')
-    expect(accountSrc).toContain('quota_primary_clean_label')
-    expect(accountSrc).toContain('quota_download_label')
-    expect(accountSrc).toContain('onJumpToPlans')
+    expect(accountSrc).toContain('buildMobileAccountQuotaRows')
+    expect(accountSrc).not.toContain('onJumpToPlans')
     expect(accountSrc).not.toContain('account_device_id')
     expect(accountSrc).not.toContain('本机标识')
-    expect(accountSrc).toContain('historyUsedBytes')
-    expect(accountSrc).toContain('historyQuotaBytes')
-    expect(accountSrc).toContain('历史版本空间')
+
+    const quotaRows = buildMobileAccountQuotaRows({
+      sub: {
+        planId: 'sakura_monthly',
+        status: 'active',
+        storageQuotaBytes: 100,
+        storageUsedBytes: 10,
+        historyQuotaBytes: 200,
+        historyUsedBytes: 20,
+        historyRetentionDays: 30,
+        monthlyDownloadQuotaBytes: 300,
+        monthlyDownloadUsedBytes: 30,
+        maxDevices: 3,
+        maxSingleFileSizeBytes: 1024,
+        headRevision: 1,
+        currentPeriodEnd: null,
+        readonlyPeriodEnd: null,
+        frozenPeriodEnd: null
+      },
+      plans: BAISHOU_CLOUD_FALLBACK_PLANS,
+      activeTier: 'sakura',
+      t: mockT
+    })
+    expect(quotaRows.map((row) => row.id)).toEqual(['storage', 'download', 'history'])
+    expect(quotaRows.map((row) => row.label)).toEqual([
+      '云端加密存储空间',
+      '当月下载流量',
+      '历史版本空间'
+    ])
+    expect(quotaRows[2]).toMatchObject({ used: 20, max: 200 })
 
     const plansSrc = `${readScreenFile('OfficialCloudPlansScreen.tsx')}\n${readScreenFile('OfficialCloudMobilePlansCard.tsx')}`
     expect(plansSrc).not.toContain('plan_spec_history')
@@ -116,12 +144,8 @@ describe('OfficialCloudSyncScreen Round 4 mobile overhaul (#1-#6, #8, #10, #11, 
     expect(autoSyncSrc).toContain('isPlanSafeForSilentAutoSync')
     expect(autoSyncSrc).toContain('domainMutationBus')
 
-    const supportSrc = readScreenFile('OfficialCloudMobileSupportCard.tsx')
-    expect(supportSrc).toContain('234030411')
-    expect(supportSrc).toContain('618635637')
-    expect(supportSrc).toContain('ansontrio1004@gmail.com')
-    expect(mainSrc).toContain('<OfficialCloudMobileSupportCard')
-    expect(mainSrc).toContain("router.push('/settings/official-cloud-plans')")
+    expect(mainSrc).not.toContain('<OfficialCloudMobileSupportCard')
+    expect(mainSrc).not.toContain("router.push('/settings/official-cloud-plans')")
 
     const celebrateSrc = readScreenFile('OfficialCloudMobileCelebrationModal.tsx')
     expect(celebrateSrc).toContain('resolveMobileTierHeroDisplay')

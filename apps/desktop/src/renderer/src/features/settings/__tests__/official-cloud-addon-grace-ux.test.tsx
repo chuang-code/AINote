@@ -291,12 +291,11 @@ describe('Desktop Official Cloud Addon Readonly Grace Warnings & Quota Transpare
       />
     )
 
-    expect(screen.getByTestId('quota-addon-frozen-paused-note').textContent).toContain(
-      '已随只读宽限期结束暂停使用'
-    )
-    expect(screen.getByTestId('quota-addon-frozen-paused-note').textContent).toContain(
-      '恢复剩余 8 GB'
-    )
+    const frozenNote = screen.getByTestId('quota-addon-frozen-paused-note').textContent ?? ''
+    expect(frozenNote).toContain('已随只读宽限期结束暂停使用')
+    expect(frozenNote).toContain('剩余 8 GB')
+    expect(frozenNote).toContain('请联系服务管理员处理')
+    expect(frozenNote).not.toContain('续费')
 
     const readonlyOverview = makeOverview({
       status: 'expired_readonly',

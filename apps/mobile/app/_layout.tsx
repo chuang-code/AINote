@@ -1,6 +1,7 @@
 import 'react-native-gesture-handler'
 import '../src/polyfills'
 import '../src/services/mobile-s3-background'
+import '../src/i18n/personal-ui-copy'
 import '../global.css'
 import { ThemeProvider } from '@react-navigation/native'
 import { Stack, router } from 'expo-router'
@@ -29,7 +30,6 @@ import { useDiaryEmbedFailureToast } from '@/src/hooks/useDiaryEmbedFailureToast
 import { useLegacyUpgradeRagToast } from '@/src/hooks/useLegacyUpgradeRagToast'
 import { MobileBirthdayCelebrationHost } from '@/src/components/MobileBirthdayCelebrationHost'
 import { MobileClientPrivacyPolicyModal } from '@/src/components/MobileClientPrivacyPolicyModal'
-import { OfficialCloudMobileGlobalCelebrationHost } from '@/src/screens/OfficialCloudSyncScreen/OfficialCloudMobileGlobalCelebrationHost'
 import {
   buildAppNavigationTheme,
   buildThemedFadeStackOptions
@@ -183,7 +183,6 @@ function AppContent() {
         }
       />
       {privacyAccepted ? <MobileBirthdayCelebrationHost /> : null}
-      {privacyAccepted ? <OfficialCloudMobileGlobalCelebrationHost /> : null}
       {privacyConsentStatus === 'pending' ? (
         <MobileClientPrivacyPolicyModal
           visible

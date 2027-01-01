@@ -15,6 +15,7 @@ export interface AboutSettingsAboutContentProps {
   onCopySupportEmail?: (email: string) => void | Promise<void>
   /** 版本来源标注（如「自用版」），仅在需要区分构建时传入 */
   editionLabel?: string
+  personalBuild?: boolean
 }
 
 export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps> = ({
@@ -24,7 +25,8 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
   onLogoTap,
   onDevTap,
   onCopySupportEmail,
-  editionLabel
+  editionLabel,
+  personalBuild = false
 }) => {
   const { t } = useTranslation()
   const { colors, tokens } = useNativeTheme()
@@ -78,7 +80,7 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
             color: colors.textPrimary
           }}
         >
-          {t('about.app_name', '白守')}
+          {personalBuild ? 'AINote' : t('about.app_name', '白守')}
         </Text>
         {editionLabel ? (
           <Text
@@ -101,15 +103,19 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
               color: colors.textPrimary
             }}
           >
-            {t('about.core_developer_label', '核心开发者')}
+            {personalBuild
+              ? t('about.ainote_project', '项目')
+              : t('about.core_developer_label', '核心开发者')}
           </Text>
           <Text style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}>
-            Anson & Kasumiame Sakura & Tenkou Akatsuki
+            {personalBuild
+              ? t('about.ainote_personal', 'AINote 自用版')
+              : 'Anson & Kasumiame Sakura & Tenkou Akatsuki'}
           </Text>
           <Text
             style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
           >
-            The Trio
+            {personalBuild ? t('about.ainote_origin', '基于白守二次开发') : 'The Trio'}
           </Text>
         </View>
       </Pressable>
@@ -156,19 +162,41 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
         </View>
       </Pressable>
 
-      <AboutCloudLegalSection onCopySupportEmail={onCopySupportEmail} />
+      {personalBuild ? (
+        <View style={innerCardStyle}>
+          <Text
+            style={{
+              fontSize: mobileTypography.secondary.fontSize,
+              fontWeight: '600',
+              color: colors.textPrimary
+            }}
+          >
+            {t('about.personal_build_label', '自用版说明')}
+          </Text>
+          <Text style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}>
+            {t(
+              'about.personal_build_desc',
+              '本自用版基于白守二次开发，同步目标为你自行部署或指定的服务。'
+            )}
+          </Text>
+        </View>
+      ) : (
+        <AboutCloudLegalSection onCopySupportEmail={onCopySupportEmail} />
+      )}
 
-      <View style={{ gap: tokens.spacing.sm, width: '100%' }}>
-        <Button
-          size="lg"
-          variant="outlined"
-          className="w-full"
-          style={{ width: '100%' }}
-          onPress={onOpenGithubHost}
-        >
-          {t('about.visit_github', '访问 GitHub 仓库')}
-        </Button>
-      </View>
+      {!personalBuild && (
+        <View style={{ gap: tokens.spacing.sm, width: '100%' }}>
+          <Button
+            size="lg"
+            variant="outlined"
+            className="w-full"
+            style={{ width: '100%' }}
+            onPress={onOpenGithubHost}
+          >
+            {t('about.visit_github', '访问 GitHub 仓库')}
+          </Button>
+        </View>
+      )}
     </View>
   )
 }

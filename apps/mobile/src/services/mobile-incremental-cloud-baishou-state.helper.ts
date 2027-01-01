@@ -9,7 +9,13 @@ import { mobileBaiShouCloudSessionStore } from './mobile-baishou-cloud-session.s
 
 export function tryResolveBaiShouCloudMobileDekHex(config: S3SyncConfig): string | null {
   const session = mobileBaiShouCloudSessionStore.peekCached()
-  const dekHex = (config.cloudDekHex || session.dekHex || config.secretKey || '')
+  const personal =
+    typeof mobileBaiShouCloudSessionStore.isPersonalBuild === 'function' &&
+    mobileBaiShouCloudSessionStore.isPersonalBuild()
+  // 自用版：密钥只能取自当前会话，绝不采用配置里残留的旧作用域密钥
+  const dekHex = (
+    personal ? session.dekHex : config.cloudDekHex || session.dekHex || config.secretKey || ''
+  )
     .trim()
     .toLowerCase()
   return /^[0-9a-f]{64}$/.test(dekHex) ? dekHex : null

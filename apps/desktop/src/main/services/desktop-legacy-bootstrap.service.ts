@@ -111,6 +111,7 @@ export async function finishDesktopOnboarding(settingsPath: string): Promise<voi
 }
 
 export function validateFlutterLegacyMigrationTarget(targetDir: string): string {
+  if (process.env.AINOTE_ISOLATED_TEST === '1') throw new Error('独立测试版禁用旧版数据迁移')
   if (process.env.AINOTE_CLOUD_LAB === '1') throw new Error('云同步测试版禁用旧版迁移')
   const sanitized = sanitizePersistedWorkspaceRoot(targetDir.trim())
   if (!isValidWorkspaceRoot(sanitized)) {
@@ -131,6 +132,7 @@ export function resolveLegacyDesktopSettingsCandidates(appDataDir: string): stri
 }
 
 export function defaultDesktopStorageRoot(): string {
+  if (process.env.AINOTE_ISOLATED_TEST === '1') return join(app.getPath('userData'), 'Vaults')
   if (AINOTE_PERSONAL) {
     return join(app.getPath('documents'), DESKTOP_PERSONAL_STORAGE_ROOT_NAME)
   }
@@ -209,6 +211,7 @@ export async function resolvePendingFlutterLegacyMigration(
 export async function detectDesktopFlutterLegacyMigrationPending(
   storageRoot: string
 ): Promise<FlutterLegacyMigrationPending | null> {
+  if (process.env.AINOTE_ISOLATED_TEST === '1') return null
   const fileSystem = createNodeFileSystem()
   const installInstanceId = await getDesktopInstallInstanceId()
   const rawCandidates = await buildLegacyRootCandidateInputs()

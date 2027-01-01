@@ -34,6 +34,9 @@ const buildTimeDefines = {
   'process.env.AINOTE_CLOUD_LAB': JSON.stringify(process.env.AINOTE_CLOUD_LAB === '1' ? '1' : '0'),
   'process.env.AINOTE_SANDBOX': JSON.stringify(process.env.AINOTE_SANDBOX === '1' ? '1' : '0'),
   'process.env.AINOTE_PERSONAL': JSON.stringify(process.env.AINOTE_PERSONAL === '1' ? '1' : '0'),
+  'process.env.AINOTE_ISOLATED_TEST': JSON.stringify(
+    process.env.AINOTE_ISOLATED_TEST === '1' ? '1' : '0'
+  ),
   // 短构建号随产物内联，保证换包后窗口标识能反映真实版本
   'process.env.AINOTE_BUILD_TAG': JSON.stringify(process.env.AINOTE_BUILD_TAG ?? '')
 }

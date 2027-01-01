@@ -10,6 +10,7 @@ import {
   bytesToBase64,
   bytesToHex,
   DEFAULT_BAISHOU_CLOUD_API_URL,
+  resolvePersistedApiBaseUrlExplicit,
   validateCloudEndpoint,
   normalizePersistedDekByScope,
   randomBytesCrossPlatform,
@@ -44,6 +45,8 @@ export interface MobileCloudSyncSummary {
 
 export interface MobilePersistedCloudSession {
   apiBaseUrl: string
+  /** 用户是否显式保存过服务器地址；旧数据缺省视为 true。 */
+  apiBaseUrlExplicit?: boolean
   deviceId: string
   user: BaiShouCloudUserDto | null
   accessToken: string
@@ -72,6 +75,7 @@ interface SecretPayloadV2 {
 interface DiskEnvelopeV2 {
   version: 2
   apiBaseUrl: string
+  apiBaseUrlExplicit?: boolean
   deviceId: string
   user: BaiShouCloudUserDto | null
   cipherSecrets: string
@@ -103,6 +107,7 @@ export function createDefaultMobileSession(): MobilePersistedCloudSession {
   const randHex = bytesToHex(randomBytesCrossPlatform(8))
   return {
     apiBaseUrl: DEFAULT_BAISHOU_CLOUD_API_URL,
+    apiBaseUrlExplicit: false,
     deviceId: `mobile-${Platform.OS}-${randHex}`,
     user: null,
     accessToken: '',
@@ -190,6 +195,7 @@ export async function encodeMobileCloudSessionEnvelope(
   const envelope: DiskEnvelopeV2 = {
     version: 2,
     apiBaseUrl: session.apiBaseUrl,
+    apiBaseUrlExplicit: resolvePersistedApiBaseUrlExplicit(session.apiBaseUrlExplicit),
     deviceId: session.deviceId,
     user: session.user,
     cipherSecrets,
@@ -304,6 +310,7 @@ export async function decodeMobileCloudSessionRaw(raw: string): Promise<{
     migrated,
     session: {
       apiBaseUrl,
+      apiBaseUrlExplicit: resolvePersistedApiBaseUrlExplicit(parsed.apiBaseUrlExplicit),
       deviceId: parsed.deviceId || fallback.deviceId,
       user: parsed.user ?? null,
       accessToken: rawAccessToken,

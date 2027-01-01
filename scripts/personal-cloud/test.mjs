@@ -48,6 +48,22 @@ test('isolated two-account cloud integration', async (t) => {
       await wait(100)
     }
   }
+  for (const [path, type] of [
+    ['/', 'text/html'],
+    ['/app.js', 'text/javascript'],
+    ['/style.css', 'text/css']
+  ]) {
+    const response = await fetch(base + path)
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), new RegExp(type))
+    assert.match(response.headers.get('content-security-policy'), /default-src 'self'/)
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+  }
+  assert.notEqual((await fetch(base + '/web/server.mjs')).status, 200)
+  assert.equal(
+    (await fetch(base + '/', { headers: { origin: 'https://other.example' } })).status,
+    403
+  )
   async function api(key, route, body, status = 200, method = body ? 'POST' : 'GET') {
     const res = await fetch(base + '/v1/' + route, {
       method,
@@ -58,12 +74,23 @@ test('isolated two-account cloud integration', async (t) => {
     assert.equal(res.status, status, route + ' ' + JSON.stringify(json.error))
     return json.data
   }
+  await api('', 'account/me', undefined, 401)
   const login = async (name, deviceId) =>
     api('', 'auth/login-password', { email: name + '@example.com', device: { deviceId }, password })
   const a = await login('a', 'windows'),
     b = await login('b', 'mobile')
   const x = a.accessToken,
     y = b.accessToken
+  const secondary = await login('a', 'tablet-1')
+  assert.ok((await api(x, 'account/devices')).devices.some((d) => d.deviceId === 'tablet-1'))
+  assert.equal((await api(x, 'account/devices/tablet-1/revoke', {})).revokedDeviceId, 'tablet-1')
+  await api(secondary.accessToken, 'sync/head', undefined, 401)
+  assert.ok((await api(y, 'account/devices')).devices.some((d) => d.deviceId === 'mobile'))
+  await api(x, 'account/devices/mobile/revoke', {})
+  await api(y, 'sync/head')
+  const legacy = await login('a', 'legacy-device')
+  await api(x, 'account/devices/legacy-device', undefined, 200, 'DELETE')
+  await api(legacy.accessToken, 'sync/head', undefined, 401)
   const key = {
     kdfAlgorithm: 'pbkdf2-sha256',
     kdfParams: { iterations: 210000 },

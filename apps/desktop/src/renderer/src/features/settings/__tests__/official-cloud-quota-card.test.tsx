@@ -121,7 +121,8 @@ describe('OfficialCloudQuotaCard clean download header & "?" HelpTooltip breakdo
       <OfficialCloudQuotaCard overview={buildOverview({})} plans={BAISHOU_CLOUD_FALLBACK_PLANS} />
     )
     expect(screen.getByTestId('quota-help-tooltip').textContent).toContain(
-      '流量加油包：当前未叠加加油包（可在订阅方案页按需加购）'
+      '流量加油包：当前未叠加加油包'
     )
+    expect(screen.getByTestId('quota-help-tooltip').textContent).not.toContain('按需加购')
   })
 })

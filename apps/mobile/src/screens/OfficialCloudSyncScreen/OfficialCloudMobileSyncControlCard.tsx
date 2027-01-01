@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Clock, Smartphone } from 'lucide-react-native'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { BaiShouCloudSubscriptionStatus } from '@baishou/shared'
 import { Button, SettingsHelpIconButton, Switch, type useNativeTheme } from '@baishou/ui/native'
@@ -10,12 +11,39 @@ import { MobileSyncErrorBanner } from '../../components/MobileSyncErrorBanner'
 import type { MobileSyncErrorInfo } from '../../providers/sync-error-state.types'
 import { OfficialCloudMobileCapabilitiesHelpModal } from './OfficialCloudMobileHelpModals'
 import { formatOfficialCloudLocalDateTime } from './official-cloud-mobile.utils'
+import { resolveMobileCloudCopyKey } from './official-cloud-mobile-personal-copy'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
+
+export function resolveMobileSyncStatusPillLabel(params: {
+  subscriptionStatus: BaiShouCloudSubscriptionStatus | null
+  hasRefreshFailure: boolean
+  isAutoSyncing: boolean
+  isCloudSwitchOn: boolean
+  t: TFunction
+}): string {
+  const { subscriptionStatus, hasRefreshFailure, isAutoSyncing, isCloudSwitchOn, t } = params
+  if (subscriptionStatus === null) {
+    return hasRefreshFailure
+      ? t('official_cloud.overview_refresh_failed_title', '刷新账户状态失败')
+      : t(
+          resolveMobileCloudCopyKey('official_cloud.member_plaque_syncing_title'),
+          '正在同步云端账户与会员状态…'
+        )
+  }
+  if (subscriptionStatus !== 'active') {
+    return t('official_cloud.account_sync_status_abnormal', '订阅状态异常 · 请联系管理员')
+  }
+  if (isAutoSyncing) return t('official_cloud.auto_sync_running_short', '官方自动同步中…')
+  return isCloudSwitchOn
+    ? t('official_cloud.auto_sync_active_short', '后台无感守护中')
+    : t('official_cloud.sync_status_paused', '未启用')
+}
 
 export interface OfficialCloudMobileSyncControlCardProps {
   colors: ThemeColors
   subscriptionStatus?: BaiShouCloudSubscriptionStatus | null
+  hasRefreshFailure?: boolean
   isCloudSwitchOn: boolean
   unlocked: boolean
   isSyncBusy: boolean
@@ -36,6 +64,7 @@ export const OfficialCloudMobileSyncControlCard: React.FC<
 > = ({
   colors,
   subscriptionStatus = null,
+  hasRefreshFailure = false,
   isCloudSwitchOn,
   unlocked,
   isSyncBusy,
@@ -60,27 +89,16 @@ export const OfficialCloudMobileSyncControlCard: React.FC<
     subscriptionStatus === 'expired_purged'
   const isGuardActive = isCloudSwitchOn && isSubActive
 
-  const statusPillLabel = !isSubActive
-    ? isSubExpired
-      ? t('official_cloud.sync_status_expired_paused', '会员已到期 · 自动同步已暂停')
-      : t('official_cloud.sync_status_unsubscribed', '未开通订阅')
-    : isAutoSyncing
-      ? t('official_cloud.auto_sync_running_short', '官方自动同步中…')
-      : isCloudSwitchOn
-        ? t('official_cloud.auto_sync_active_short', '后台无感守护中')
-        : t('official_cloud.sync_status_paused', '未启用')
+  const statusPillLabel = resolveMobileSyncStatusPillLabel({
+    subscriptionStatus,
+    hasRefreshFailure,
+    isAutoSyncing,
+    isCloudSwitchOn,
+    t
+  })
 
-  const switchSubtext = !isSubActive
-    ? isSubExpired
-      ? t(
-          'official_cloud.auto_sync_switch_expired_desc',
-          '会员已到期，后台自动云同步已暂停；续费后将立即恢复多端无感同步。'
-        )
-      : t(
-          'official_cloud.auto_sync_switch_inactive_desc',
-          '开通下方任意四季订阅方案或核销兑换码后，即可启用后台自动云同步。'
-        )
-    : lastAutoSyncAt && isCloudSwitchOn
+  const switchSubtext =
+    isSubActive && lastAutoSyncAt && isCloudSwitchOn
       ? t('official_cloud.sync_last_synced_meta', '最近同步：{{time}}', {
           time: formatOfficialCloudLocalDateTime(lastAutoSyncAt, true)
         })
@@ -93,7 +111,10 @@ export const OfficialCloudMobileSyncControlCard: React.FC<
       <View style={styles.rowBetween}>
         <View style={styles.titleWithHelp}>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t('official_cloud.sync_console_title', '白守官方云同步控制台')}
+            {t(
+              resolveMobileCloudCopyKey('official_cloud.sync_console_title'),
+              '白守官方云同步控制台'
+            )}
           </Text>
           <SettingsHelpIconButton
             accessibilityLabel={t(

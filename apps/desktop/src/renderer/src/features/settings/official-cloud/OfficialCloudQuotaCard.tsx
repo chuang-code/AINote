@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   resolveBaiShouCloudDownloadQuotaState,
   resolveIndependentAddonLifecycleKind,
+  shouldShowBaiShouCloudDownloadQuota,
   type BaiShouCloudAccountOverviewDto,
   type BaiShouCloudPlanSpecDto
 } from '@baishou/shared'
@@ -54,6 +55,8 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
     legacyExtraAddonBytes
   } = resolveBaiShouCloudDownloadQuotaState(sub, plans)
 
+  const showDownloadQuota = shouldShowBaiShouCloudDownloadQuota(sub, plans)
+
   const rawMonthlyTotal = sub.monthlyDownloadQuotaBytes ?? 0
   const rawMonthlyUsed = sub.monthlyDownloadUsedBytes ?? 0
   const baseTotalBytes = Math.max(0, rawMonthlyTotal - legacyExtraAddonBytes)
@@ -72,7 +75,7 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
     ? addonLifecycle === 'frozen_paused'
       ? t(
           'official_cloud.quota_download_addon_frozen_paused',
-          '独立流量加油包：已随只读宽限期结束暂停使用（{{addonExpiresAt}} 前续费会员可恢复剩余 {{remaining}}）',
+          '独立流量加油包：已随只读宽限期结束暂停使用（账面有效期至 {{addonExpiresAt}}，剩余 {{remaining}}；请联系服务管理员处理）',
           {
             addonExpiresAt: formattedAddonExpiresAt,
             remaining: formatCloudBytes(addonRemainingBytes)
@@ -81,7 +84,7 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
       : addonLifecycle === 'readonly_capped'
         ? t(
             'official_cloud.quota_download_addon_readonly_detail',
-            '独立流量加油包：已用 {{used}} / {{total}}（剩余 {{remaining}}；当前可下载至 {{readonlyDeadline}}，加油包账面有效期至 {{addonExpiresAt}}，续费会员可继续使用）',
+            '独立流量加油包：已用 {{used}} / {{total}}（剩余 {{remaining}}；当前可下载至 {{readonlyDeadline}}，加油包账面有效期至 {{addonExpiresAt}}）',
             {
               used: formatCloudBytes(addonUsedBytes),
               total: formatCloudBytes(addonQuotaBytes),
@@ -106,10 +109,7 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
           '叠加流量加油包：含额外 {{size}} 加油包额度',
           { size: formatCloudBytes(legacyExtraAddonBytes) }
         )
-      : t(
-          'official_cloud.quota_download_addon_none',
-          '流量加油包：当前未叠加加油包（可在订阅方案页按需加购）'
-        )
+      : t('official_cloud.quota_download_addon_none', '流量加油包：当前未叠加加油包')
 
   const inlineAddonRiskNotice =
     addonLifecycle === 'frozen_paused'
@@ -117,7 +117,7 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
           tone: 'frozen' as const,
           text: t(
             'official_cloud.quota_download_addon_frozen_paused',
-            '独立流量加油包：已随只读宽限期结束暂停使用（{{addonExpiresAt}} 前续费会员可恢复剩余 {{remaining}}）',
+            '独立流量加油包：已随只读宽限期结束暂停使用（账面有效期至 {{addonExpiresAt}}，剩余 {{remaining}}；请联系服务管理员处理）',
             {
               addonExpiresAt: formattedAddonExpiresAt,
               remaining: formatCloudBytes(addonRemainingBytes)
@@ -129,7 +129,7 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
             tone: 'readonly' as const,
             text: t(
               'official_cloud.quota_download_addon_readonly_inline',
-              '加油包当前可下载至 {{readonlyDeadline}}（账面有效期至 {{addonExpiresAt}}，续费会员可继续使用）',
+              '加油包当前可下载至 {{readonlyDeadline}}（账面有效期至 {{addonExpiresAt}}）',
               {
                 readonlyDeadline: formattedReadonlyDeadline,
                 addonExpiresAt: formattedAddonExpiresAt
@@ -211,49 +211,51 @@ export const OfficialCloudQuotaCard: React.FC<OfficialCloudQuotaCardProps> = ({
           </div>
         </div>
 
-        <div className={layerStyles.quotaMiniCard}>
-          <div className={layerStyles.quotaMiniTop}>
-            <span className={layerStyles.quotaTitleWithHelp}>
-              <span className={layerStyles.quotaMiniTitle}>
-                {t('official_cloud.quota_download_label', '当月下载流量')}
+        {showDownloadQuota ? (
+          <div className={layerStyles.quotaMiniCard}>
+            <div className={layerStyles.quotaMiniTop}>
+              <span className={layerStyles.quotaTitleWithHelp}>
+                <span className={layerStyles.quotaMiniTitle}>
+                  {t('official_cloud.quota_download_label', '当月下载流量')}
+                </span>
+                <HelpTooltip
+                  aria-label={t('official_cloud.quota_download_help_title', '下载流量构成说明')}
+                  tooltipClassName={layerStyles.quotaHelpPopup}
+                  content={downloadHelpContent}
+                />
               </span>
-              <HelpTooltip
-                aria-label={t('official_cloud.quota_download_help_title', '下载流量构成说明')}
-                tooltipClassName={layerStyles.quotaHelpPopup}
-                content={downloadHelpContent}
-              />
-            </span>
-          </div>
-          <div className={styles.progressTrack}>
-            <div
-              className={`${styles.progressFill}${getProgressToneClass(downloadPct)}`}
-              style={{ width: `${downloadPct}%` }}
-            />
-          </div>
-          <div className={layerStyles.quotaMiniStats}>
-            <span>
-              {formatCloudBytes(sub.monthlyDownloadUsedBytes ?? 0)} /{' '}
-              {formatCloudBytes(sub.monthlyDownloadQuotaBytes ?? 0)}
-            </span>
-            <span>{downloadPct}%</span>
-          </div>
-          {inlineAddonRiskNotice ? (
-            <div
-              data-testid={
-                inlineAddonRiskNotice.tone === 'frozen'
-                  ? 'quota-addon-frozen-paused-note'
-                  : 'quota-addon-readonly-capped-note'
-              }
-              className={`${graceStyles.quotaAddonInlineNote} ${
-                inlineAddonRiskNotice.tone === 'frozen'
-                  ? graceStyles.quotaAddonInlineFrozen
-                  : graceStyles.quotaAddonInlineReadonly
-              }`}
-            >
-              {inlineAddonRiskNotice.text}
             </div>
-          ) : null}
-        </div>
+            <div className={styles.progressTrack}>
+              <div
+                className={`${styles.progressFill}${getProgressToneClass(downloadPct)}`}
+                style={{ width: `${downloadPct}%` }}
+              />
+            </div>
+            <div className={layerStyles.quotaMiniStats}>
+              <span>
+                {formatCloudBytes(sub.monthlyDownloadUsedBytes ?? 0)} /{' '}
+                {formatCloudBytes(sub.monthlyDownloadQuotaBytes ?? 0)}
+              </span>
+              <span>{downloadPct}%</span>
+            </div>
+            {inlineAddonRiskNotice ? (
+              <div
+                data-testid={
+                  inlineAddonRiskNotice.tone === 'frozen'
+                    ? 'quota-addon-frozen-paused-note'
+                    : 'quota-addon-readonly-capped-note'
+                }
+                className={`${graceStyles.quotaAddonInlineNote} ${
+                  inlineAddonRiskNotice.tone === 'frozen'
+                    ? graceStyles.quotaAddonInlineFrozen
+                    : graceStyles.quotaAddonInlineReadonly
+                }`}
+              >
+                {inlineAddonRiskNotice.text}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   )

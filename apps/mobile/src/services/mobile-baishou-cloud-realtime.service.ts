@@ -310,6 +310,11 @@ export class MobileBaiShouCloudRealtimeClient {
     if (!this.desiredActive || loopGen !== this.generation) return
 
     const session = mobileBaiShouCloudSessionStore.peekCached()
+    if (mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked()) {
+      this.running = false
+      this.setConnectionStatus('idle')
+      return
+    }
     const subStatus = mobileBaiShouCloudSessionStore.getSubscriptionStatus()
     const subOk = subStatus === null || subStatus === 'active' || subStatus === 'expired_readonly'
     if (
@@ -341,6 +346,11 @@ export class MobileBaiShouCloudRealtimeClient {
     if (!this.desiredActive || runGen !== this.generation) return
 
     const cur = mobileBaiShouCloudSessionStore.peekCached()
+    if (mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked()) {
+      this.running = false
+      this.setConnectionStatus('idle')
+      return
+    }
     const baseUrl = normalizeBaiShouCloudApiBaseUrl(this.apiBaseUrlOverride || cur.apiBaseUrl)
     if (!baseUrl || !cur.accessToken || cur.dekHex.length !== 64) {
       this.running = false

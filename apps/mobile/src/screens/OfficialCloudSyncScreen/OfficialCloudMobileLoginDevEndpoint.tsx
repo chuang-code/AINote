@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_BAISHOU_CLOUD_API_URL,
   LOCAL_DEV_BAISHOU_CLOUD_API_URL,
-  validateCloudEndpoint,
-  normalizeBaiShouCloudApiBaseUrl
+  validateCloudEndpoint
 } from '@baishou/shared'
 import { Button, Input, useNativeToast, type useNativeTheme } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
+import { IS_PERSONAL_BUILD } from '../../constants/personal-build-flag'
 import { mobileBaiShouCloudSessionStore } from '../../services/mobile-baishou-cloud-session.store'
+import { resolveMobileCloudEndpointDraft } from './official-cloud-mobile-endpoint-gate'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 
@@ -27,15 +28,13 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
   const { t } = useTranslation()
   const toast = useNativeToast()
   const [showEndpoint, setShowEndpoint] = useState(false)
-  const [savedUrl, setSavedUrl] = useState(initialApiBaseUrl)
-  const [endpointDraft, setEndpointDraft] = useState(
-    initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
+  const [savedUrl, setSavedUrl] = useState(() => resolveMobileCloudEndpointDraft(initialApiBaseUrl))
+  const [endpointDraft, setEndpointDraft] = useState(() =>
+    resolveMobileCloudEndpointDraft(initialApiBaseUrl)
   )
 
   useEffect(() => {
-    const normalized = normalizeBaiShouCloudApiBaseUrl(
-      initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
-    )
+    const normalized = resolveMobileCloudEndpointDraft(initialApiBaseUrl)
     setSavedUrl(normalized)
     setEndpointDraft(normalized)
     onEndpointChange(normalized)
@@ -47,9 +46,14 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
 
   const handleSaveEndpoint = async (nextRaw?: string) => {
     try {
-      if (!(nextRaw ?? endpointDraft).trim()) throw new Error('请填写服务器地址')
+      if (!(nextRaw ?? endpointDraft).trim()) {
+        throw new Error(t('official_cloud.endpoint_required_error', '请填写服务器地址'))
+      }
       const normalized = validateCloudEndpoint(nextRaw ?? endpointDraft)
-      await mobileBaiShouCloudSessionStore.setApiBaseUrl(normalized, { forceSwitch: true })
+      await mobileBaiShouCloudSessionStore.setApiBaseUrl(normalized, {
+        forceSwitch: true,
+        explicit: true
+      })
       setSavedUrl(normalized)
       setEndpointDraft(normalized)
       onEndpointChange(normalized)
@@ -78,7 +82,9 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
         </Text>
       </TouchableOpacity>
 
-      <Text style={[styles.caption, { color: colors.textTertiary }]}>当前节点 {savedUrl}</Text>
+      <Text style={[styles.caption, { color: colors.textTertiary }]}>
+        {savedUrl || t('official_cloud.endpoint_unset', '尚未设置服务器地址')}
+      </Text>
       {showEndpoint && (
         <View
           style={[
@@ -95,13 +101,15 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
             keyboardType="url"
           />
           <View style={styles.rowEnd}>
-            <Button
-              variant="outline"
-              size="md"
-              onPress={() => void handleSaveEndpoint(DEFAULT_BAISHOU_CLOUD_API_URL)}
-            >
-              {t('official_cloud.endpoint_official', '官方节点')}
-            </Button>
+            {IS_PERSONAL_BUILD ? null : (
+              <Button
+                variant="outline"
+                size="md"
+                onPress={() => void handleSaveEndpoint(DEFAULT_BAISHOU_CLOUD_API_URL)}
+              >
+                {t('official_cloud.endpoint_official', '官方节点')}
+              </Button>
+            )}
             <Button
               variant="outline"
               size="md"

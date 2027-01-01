@@ -15,6 +15,7 @@ import type { useNativeTheme } from '@baishou/ui/native'
 import { mobileControlTokens, mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 import { IncrementalSyncS3WebDavFields } from './components/IncrementalSyncS3WebDavFields'
 import { IncrementalSyncS3AutoPanel } from './components/IncrementalSyncS3AutoPanel'
+import { IS_PERSONAL_BUILD } from '../constants/app-identity'
 
 type ThemeColors = ReturnType<typeof useNativeTheme>['colors']
 type ThemeTokens = ReturnType<typeof useNativeTheme>['tokens']
@@ -177,57 +178,58 @@ export const IncrementalSyncConfigSheet: React.FC<IncrementalSyncConfigSheetProp
 
   return (
     <View style={styles.container}>
-      {isOfficialCloudActive ? (
-        <View
-          style={[
-            styles.officialBanner,
-            { backgroundColor: colors.primaryLight, borderColor: colors.primary }
-          ]}
-        >
-          <View style={styles.enableTitleRow}>
-            <Cloud size={16} color={colors.primary} />
-            <Text style={[styles.targetTitle, { color: colors.textPrimary }]}>
-              {t('official_cloud.self_hosted_cloud_active_title', '当前正在使用「官方云同步」')}
-            </Text>
-          </View>
-          <Text style={[styles.hint, { color: colors.textSecondary }]}>
-            {t(
-              'official_cloud.self_hosted_cloud_active_desc',
-              '你的工作区目前由白守官方云提供端到端加密同步。若在此处保存并启用自建 S3 / WebDAV，将自动停用官方云同步。'
-            )}
-          </Text>
-          <Button
-            variant="outline"
-            size="md"
-            onPress={() => router.push('/settings/official-cloud')}
+      {!IS_PERSONAL_BUILD &&
+        (isOfficialCloudActive ? (
+          <View
+            style={[
+              styles.officialBanner,
+              { backgroundColor: colors.primaryLight, borderColor: colors.primary }
+            ]}
           >
-            {t('official_cloud.self_hosted_jump_official_btn', '前往「官方云同步」')}
-          </Button>
-        </View>
-      ) : (
-        <TouchableOpacity
-          style={[
-            styles.subtleSwitchRow,
-            { backgroundColor: colors.bgApp, borderColor: colors.primaryTrackMuted }
-          ]}
-          onPress={() => router.push('/settings/official-cloud')}
-          activeOpacity={0.75}
-        >
-          <Cloud size={16} color={colors.primary} />
-          <View style={styles.targetTextWrap}>
-            <Text style={[styles.subtleSwitchHint, { color: colors.textSecondary }]}>
+            <View style={styles.enableTitleRow}>
+              <Cloud size={16} color={colors.primary} />
+              <Text style={[styles.targetTitle, { color: colors.textPrimary }]}>
+                {t('official_cloud.self_hosted_cloud_active_title', '当前正在使用「官方云同步」')}
+              </Text>
+            </View>
+            <Text style={[styles.hint, { color: colors.textSecondary }]}>
               {t(
-                'official_cloud.self_hosted_subtle_switch_hint',
-                '也可使用白守官方端到端加密云同步（免自建服务器，自带 30 天版本控制）'
+                'official_cloud.self_hosted_cloud_active_desc',
+                '你的工作区目前由白守官方云提供端到端加密同步。若在此处保存并启用自建 S3 / WebDAV，将自动停用官方云同步。'
               )}
             </Text>
-            <Text style={[styles.subtleSwitchAction, { color: colors.primary }]}>
-              {t('official_cloud.self_hosted_subtle_switch_action', '前往官方云同步')}
-            </Text>
+            <Button
+              variant="outline"
+              size="md"
+              onPress={() => router.push('/settings/official-cloud')}
+            >
+              {t('official_cloud.self_hosted_jump_official_btn', '前往「官方云同步」')}
+            </Button>
           </View>
-          <ChevronRight size={16} color={colors.textTertiary} />
-        </TouchableOpacity>
-      )}
+        ) : (
+          <TouchableOpacity
+            style={[
+              styles.subtleSwitchRow,
+              { backgroundColor: colors.bgApp, borderColor: colors.primaryTrackMuted }
+            ]}
+            onPress={() => router.push('/settings/official-cloud')}
+            activeOpacity={0.75}
+          >
+            <Cloud size={16} color={colors.primary} />
+            <View style={styles.targetTextWrap}>
+              <Text style={[styles.subtleSwitchHint, { color: colors.textSecondary }]}>
+                {t(
+                  'official_cloud.self_hosted_subtle_switch_hint',
+                  '也可使用白守官方端到端加密云同步（免自建服务器，自带 30 天版本控制）'
+                )}
+              </Text>
+              <Text style={[styles.subtleSwitchAction, { color: colors.primary }]}>
+                {t('official_cloud.self_hosted_subtle_switch_action', '前往官方云同步')}
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textTertiary} />
+          </TouchableOpacity>
+        ))}
 
       <View style={styles.enableRow}>
         <View style={styles.enableTitleRow}>

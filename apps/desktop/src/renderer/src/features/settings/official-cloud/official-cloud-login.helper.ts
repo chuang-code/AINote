@@ -3,6 +3,7 @@ import {
   normalizeBaiShouCloudClientErrorMessage,
   type BaiShouCloudSessionStateDto
 } from '@baishou/shared'
+import { resolveCloudCopyKey } from './official-cloud-personal-copy'
 
 export type DesktopCloudLoginTabMode = 'password' | 'code' | 'register'
 export type DesktopCloudAuthMode = DesktopCloudLoginTabMode | 'reset'
@@ -49,7 +50,10 @@ export async function submitDesktopCloudAuth(
       return {
         ok: true,
         session,
-        successMessage: t('official_cloud.toast_login_success', '已登录白守官方云')
+        successMessage: t(
+          resolveCloudCopyKey('official_cloud.toast_login_success'),
+          '已登录白守官方云'
+        )
       }
     }
 
@@ -67,7 +71,10 @@ export async function submitDesktopCloudAuth(
       return {
         ok: true,
         session,
-        successMessage: t('official_cloud.toast_login_success', '已登录白守官方云')
+        successMessage: t(
+          resolveCloudCopyKey('official_cloud.toast_login_success'),
+          '已登录白守官方云'
+        )
       }
     }
 

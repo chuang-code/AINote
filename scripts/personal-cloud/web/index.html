@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>AINote Cloud · 管理控制台</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="AINote Cloud 首页">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span><strong>AINote Cloud</strong><small>自建云控制台</small></span>
+        </a>
+        <p class="nav-label">管理</p>
+        <nav aria-label="主导航" class="navigation">
+          <button class="nav-item active" type="button" data-view="overview" aria-current="page">
+            <span aria-hidden="true">◫</span>概览
+          </button>
+          <button class="nav-item" type="button" data-view="devices">
+            <span aria-hidden="true">▣</span>设备管理
+          </button>
+          <button class="nav-item" type="button" data-view="account">
+            <span aria-hidden="true">◉</span>账号设置
+          </button>
+        </nav>
+        <div class="sidebar-foot">
+          <span class="pulse" aria-hidden="true"></span
+          ><span>自建服务<br /><small>数据存放在你的服务器</small></span>
+        </div>
+      </aside>
+      <main class="workspace">
+        <header class="topbar">
+          <span class="breadcrumb">控制台 <span>/</span> <span id="breadcrumb">概览</span></span>
+          <div class="top-actions">
+            <span class="connection"
+              ><i id="status-dot"></i><span id="service-status">正在检查服务</span></span
+            ><button id="logout" class="text-button" type="button" hidden>退出登录</button>
+          </div>
+        </header>
+        <div class="content">
+          <section id="login-view" class="login-layout" hidden>
+            <div class="welcome-copy">
+              <span class="eyebrow">YOUR CLOUD, YOUR SPACE</span>
+              <h1>欢迎回来</h1>
+              <p>在这里查看自建云的运行状态，管理你的账号和已连接设备。</p>
+              <div class="welcome-note">
+                <span aria-hidden="true">◇</span>
+                <div>
+                  <strong>为自己的数据留一方空间</strong>
+                  <p>使用你在自建服务上创建的账号登录。</p>
+                </div>
+              </div>
+            </div>
+            <form id="login-form" class="login-card">
+              <div class="card-kicker">账号登录</div>
+              <h2>登录控制台</h2>
+              <p class="muted">登录后查看账号信息与设备。</p>
+              <label for="email">邮箱地址</label
+              ><input
+                id="email"
+                type="email"
+                autocomplete="username"
+                placeholder="name@example.com"
+                required
+              />
+              <label for="password">登录密码</label
+              ><input
+                id="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="输入你的登录密码"
+                required
+              />
+              <p id="login-error" class="error" role="alert" hidden></p>
+              <button class="button primary full" type="submit">
+                登录 <span aria-hidden="true">→</span>
+              </button>
+              <p class="form-foot">账号由服务管理员在服务器上创建。</p>
+            </form>
+          </section>
+          <section id="overview-view" class="view" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">OVERVIEW</span>
+                <h1>云服务概览</h1>
+                <p>你好，<span data-account-email>—</span>。这里是你的自建云状态。</p>
+              </div>
+              <button class="button secondary" type="button" data-refresh>
+                ↻ <span>刷新数据</span>
+              </button>
+            </div>
+            <div id="overview-error" class="error banner" role="alert" hidden></div>
+            <div class="stats-grid">
+              <article class="stat-card">
+                <div class="stat-head">
+                  <span>当前文件占用</span><span class="stat-icon">▤</span>
+                </div>
+                <strong id="storage-used">—</strong>
+                <p>配额 <span id="storage-quota">—</span></p>
+                <div class="meter"><i id="storage-meter"></i></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-head">
+                  <span>历史版本占用</span><span class="stat-icon warm">◷</span>
+                </div>
+                <strong id="history-used">—</strong>
+                <p>配额 <span id="history-quota">—</span></p>
+                <div class="meter"><i id="history-meter"></i></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-head">
+                  <span>已授权设备</span><span class="stat-icon purple">▣</span>
+                </div>
+                <strong id="device-count">—</strong>
+                <p>账号下的设备会话</p>
+                <button class="inline-link" type="button" data-view="devices">
+                  管理设备 <span>→</span>
+                </button>
+              </article>
+            </div>
+            <div class="overview-grid">
+              <article class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">SERVICE</span>
+                    <h2>服务信息</h2>
+                  </div>
+                  <span id="service-badge" class="live-pill"
+                    ><i></i><span id="service-badge-text">正在检查</span></span
+                  >
+                </div>
+                <dl class="detail-list">
+                  <div>
+                    <dt>当前服务</dt>
+                    <dd id="server-origin">—</dd>
+                  </div>
+                  <div>
+                    <dt>同步修订</dt>
+                    <dd id="head-revision">—</dd>
+                  </div>
+                  <div>
+                    <dt>历史保留</dt>
+                    <dd id="history-limit">—</dd>
+                  </div>
+                </dl>
+              </article>
+              <article class="panel note-panel">
+                <span class="note-icon">◇</span><span class="eyebrow">YOUR DATA</span>
+                <h2>数据由你掌握</h2>
+                <p>
+                  文件和历史记录保存在你连接的自建服务器中。请定期备份服务端数据，并妥善保管同步主密码和恢复密钥。
+                </p>
+                <span class="note-caption">客户端同步设置不会由本页面更改。</span>
+              </article>
+            </div>
+          </section>
+          <section id="devices-view" class="view" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">DEVICES</span>
+                <h1>设备管理</h1>
+                <p>查看并管理登录此账号的设备会话。</p>
+              </div>
+              <button class="button secondary" type="button" data-refresh>
+                ↻ <span>刷新列表</span>
+              </button>
+            </div>
+            <div id="devices-error" class="error banner" role="alert" hidden></div>
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>已授权设备</h2>
+                  <p class="muted">移除设备会结束它的登录会话。</p>
+                </div>
+                <span class="count-pill" id="devices-total">—</span>
+              </div>
+              <div id="devices-list" class="device-list"></div>
+            </article>
+          </section>
+          <section id="account-view" class="view" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">ACCOUNT</span>
+                <h1>账号设置</h1>
+                <p>管理当前登录的自建云账号。</p>
+              </div>
+            </div>
+            <div class="account-grid">
+              <article class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <h2>账号信息</h2>
+                    <p class="muted">当前连接的服务与账号。</p>
+                  </div>
+                </div>
+                <dl class="detail-list">
+                  <div>
+                    <dt>邮箱</dt>
+                    <dd data-account-email>—</dd>
+                  </div>
+                  <div>
+                    <dt>创建时间</dt>
+                    <dd id="account-created">—</dd>
+                  </div>
+                  <div>
+                    <dt>云服务地址</dt>
+                    <dd id="account-origin">—</dd>
+                  </div>
+                </dl>
+              </article>
+              <form id="password-form" class="panel password-panel">
+                <div class="panel-heading">
+                  <div>
+                    <h2>修改登录密码</h2>
+                    <p class="muted">修改后，其他设备需要重新登录。</p>
+                  </div>
+                </div>
+                <label for="current-password">当前密码</label
+                ><input
+                  id="current-password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                /><label for="new-password">新密码</label
+                ><input
+                  id="new-password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="16"
+                  maxlength="128"
+                  required
+                /><label for="confirm-password">确认新密码</label
+                ><input
+                  id="confirm-password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="16"
+                  maxlength="128"
+                  required
+                />
+                <p class="form-hint">请输入 16–128 位登录密码。此操作不会修改同步主密码。</p>
+                <p id="password-message" role="status" hidden></p>
+                <button class="button primary" type="submit">更新登录密码</button>
+              </form>
+            </div>
+          </section>
+          <footer class="footer"><span>AINote Cloud</span><span>自建云 · 管理控制台</span></footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

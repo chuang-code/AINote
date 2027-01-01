@@ -28,6 +28,7 @@ import {
 } from '../../../lib/incremental-sync-config-events'
 import { buildOfficialCloudSyncConfigPayload } from './official-cloud-format.util'
 import { invokeBaiShouCloudIpc } from './official-cloud-ipc.util'
+import { resolveDesktopAutoSyncBadge } from './official-cloud-sync-badge.util'
 import { OfficialCloudDevicesModal } from './OfficialCloudDevicesModal'
 import {
   OfficialCloudCapabilitiesHelpModal,
@@ -43,6 +44,8 @@ import styles from './OfficialCloudSync.module.css'
 export interface OfficialCloudSyncControlSectionProps {
   session: BaiShouCloudSessionStateDto
   subscriptionStatus?: BaiShouCloudSubscriptionStatus | null
+  hasRefreshFailure?: boolean
+  isLoadingStatus?: boolean
   keyStatus?: BaiShouCloudKeyEnvelopeStatusDto | null
   isKeyUnlocked: boolean
   onCurrentDeviceRevoked: () => void
@@ -53,6 +56,8 @@ export interface OfficialCloudSyncControlSectionProps {
 export const OfficialCloudSyncControlSection: React.FC<OfficialCloudSyncControlSectionProps> = ({
   session,
   subscriptionStatus,
+  hasRefreshFailure = false,
+  isLoadingStatus = false,
   keyStatus,
   isKeyUnlocked,
   onCurrentDeviceRevoked,
@@ -179,13 +184,15 @@ export const OfficialCloudSyncControlSection: React.FC<OfficialCloudSyncControlS
   }
 
   const effectiveSubStatus = subscriptionStatus ?? session.subscriptionStatus ?? null
-  const isSubActive = effectiveSubStatus === 'active'
   const canAccessCloudVersions =
     effectiveSubStatus === 'active' || effectiveSubStatus === 'expired_readonly'
-  const isSubExpired =
-    effectiveSubStatus === 'expired_readonly' ||
-    effectiveSubStatus === 'expired_frozen' ||
-    effectiveSubStatus === 'expired_purged'
+  const autoSyncBadge = resolveDesktopAutoSyncBadge({
+    subStatus: effectiveSubStatus,
+    isCloudSwitchOn,
+    hasRefreshFailure,
+    isLoadingStatus,
+    t
+  })
 
   const progressPct =
     isSyncing && typeof progressPercent === 'number' && Number.isFinite(progressPercent)
@@ -308,20 +315,14 @@ export const OfficialCloudSyncControlSection: React.FC<OfficialCloudSyncControlS
                   <span>{t('official_cloud.auto_sync_switch_title', '开启无感自动云同步')}</span>
                   <span
                     className={`${styles.statusPill} ${
-                      isCloudSwitchOn && isSubActive
+                      autoSyncBadge.tone === 'success'
                         ? styles.statusPillSuccess
-                        : isSubExpired
+                        : autoSyncBadge.tone === 'warn'
                           ? styles.statusPillWarn
                           : ''
                     }`}
                   >
-                    {isCloudSwitchOn && isSubActive
-                      ? t('official_cloud.auto_sync_badge_on', '后台无感守护中')
-                      : isSubExpired
-                        ? t('official_cloud.auto_sync_badge_expired', '会员已到期 · 自动同步已暂停')
-                        : !isSubActive
-                          ? t('official_cloud.auto_sync_badge_unsubscribed', '未开通订阅')
-                          : t('official_cloud.auto_sync_badge_off', '已暂停自动同步')}
+                    {autoSyncBadge.text}
                   </span>
                 </div>
               </div>
@@ -374,7 +375,7 @@ export const OfficialCloudSyncControlSection: React.FC<OfficialCloudSyncControlS
                       toast.showInfo(
                         t(
                           'official_cloud.err_versions_subscription_locked',
-                          '当前云同步会员未开通或已超过 30 天宽限期，暂无法查看云端历史版本；请先开通或续费会员。'
+                          '当前账户订阅状态未生效或已超过 30 天宽限期，暂无法查看云端历史版本；请联系服务管理员处理。'
                         )
                       )
                     }

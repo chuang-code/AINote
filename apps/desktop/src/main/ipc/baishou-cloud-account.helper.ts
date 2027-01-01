@@ -2,8 +2,9 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as legalConstants from '@baishou/shared'
 import {
-  BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN,
   DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION,
+  PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE,
+  resolveBaiShouCloudUserAgreementMarkdown,
   evaluateBaiShouCloudWorkspaceSwitch,
   extractCloudUserIdFromStorageId,
   getIncrementalSyncStorageId,
@@ -41,6 +42,22 @@ function resolveDefaultAgreementVersion(): string {
   const candidate = (legalConstants as { BAISHOU_CLOUD_USER_AGREEMENT_VERSION?: string })
     .BAISHOU_CLOUD_USER_AGREEMENT_VERSION
   return candidate?.trim() || DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION
+}
+
+/** 自用版构建判定与 app-identity 一致，此处仅读环境变量以避免引入 electron app 依赖。 */
+function isPersonalBuild(): boolean {
+  return (
+    process.env.AINOTE_PERSONAL === '1' &&
+    process.env.AINOTE_CLOUD_LAB !== '1' &&
+    process.env.AINOTE_SANDBOX !== '1'
+  )
+}
+
+/** 自用版：服务器地址未经用户显式保存前，禁止任何认证请求与远端协议拉取。 */
+export function assertPersonalCloudEndpointConfirmed(): void {
+  if (isPersonalBuild() && !baishouCloudSessionStore.isApiBaseUrlExplicit()) {
+    throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+  }
 }
 
 export async function reconcileSessionEnvelopeAfterAuth(): Promise<void> {
@@ -95,6 +112,7 @@ export async function handleDesktopCloudRegister(payload: {
   apiBaseUrl?: string
   agreementVersion?: string
 }): Promise<BaiShouCloudSessionStateDto> {
+  assertPersonalCloudEndpointConfirmed()
   const targetUrl = resolveClientOverrideUrl(payload.apiBaseUrl)
   if (targetUrl) {
     baishouCloudSessionStore.setApiBaseUrl(targetUrl)
@@ -155,6 +173,7 @@ export async function handleDesktopCloudLogin(payload: {
   apiBaseUrl?: string
   agreementVersion?: string
 }): Promise<BaiShouCloudSessionStateDto> {
+  assertPersonalCloudEndpointConfirmed()
   const targetUrl = resolveClientOverrideUrl(payload.apiBaseUrl)
   if (targetUrl) {
     baishouCloudSessionStore.setApiBaseUrl(targetUrl)
@@ -192,6 +211,7 @@ export async function handleDesktopCloudResetPassword(payload: {
   newPassword: string
   apiBaseUrl?: string
 }): Promise<BaiShouCloudSessionStateDto> {
+  assertPersonalCloudEndpointConfirmed()
   const targetUrl = resolveClientOverrideUrl(payload.apiBaseUrl)
   if (targetUrl) {
     baishouCloudSessionStore.setApiBaseUrl(targetUrl)
@@ -222,6 +242,12 @@ export async function handleDesktopCloudResetPassword(payload: {
 export async function getDesktopCloudLegalAgreement(
   apiBaseUrl?: string
 ): Promise<BaiShouCloudLegalAgreementDto> {
+  if (isPersonalBuild() && !baishouCloudSessionStore.isApiBaseUrlExplicit()) {
+    return {
+      version: resolveDefaultAgreementVersion(),
+      markdown: resolveBaiShouCloudUserAgreementMarkdown(true)
+    }
+  }
   const targetUrl = resolveClientOverrideUrl(apiBaseUrl)
   const client = baishouCloudSessionStore.createApiClient(targetUrl)
   try {
@@ -239,7 +265,7 @@ export async function getDesktopCloudLegalAgreement(
   }
   return {
     version: resolveDefaultAgreementVersion(),
-    markdown: BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN
+    markdown: resolveBaiShouCloudUserAgreementMarkdown(isPersonalBuild())
   }
 }
 

@@ -1,4 +1,6 @@
 import type { SettingsNavIconId } from '@baishou/ui/native'
+import { IS_PERSONAL_BUILD } from '../../constants/personal-build-flag'
+import { resolveMobileCloudNavLabelKey } from '../OfficialCloudSyncScreen/official-cloud-mobile-personal-copy'
 
 export type SettingsStackPathname =
   | '/settings/assistants'
@@ -41,15 +43,20 @@ export const SETTINGS_HUB_GROUPS: SettingsHubGroup[] = [
   {
     titleKey: 'settings.nav_group_general',
     items: [
-      {
-        id: 'help-docs',
-        titleKey: 'settings.help_docs',
-        icon: 'help-docs',
-        route: { type: 'stack', pathname: '/settings/help-docs' }
-      },
+      // 自用版不内置上游在线教程，隐藏入口并由帮助页给出本地说明
+      ...(IS_PERSONAL_BUILD
+        ? []
+        : [
+            {
+              id: 'help-docs',
+              titleKey: 'settings.help_docs',
+              icon: 'help-docs' as SettingsNavIconId,
+              route: { type: 'stack' as const, pathname: '/settings/help-docs' as const }
+            }
+          ]),
       {
         id: 'official-cloud',
-        titleKey: 'settings.official_cloud_sync',
+        titleKey: resolveMobileCloudNavLabelKey(),
         icon: 'official-cloud',
         route: { type: 'stack', pathname: '/settings/official-cloud' }
       },

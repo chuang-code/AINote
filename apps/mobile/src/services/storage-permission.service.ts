@@ -29,13 +29,15 @@ export const isolatedPersonalBuild = IS_PERSONAL_BUILD
 export const isolatedAppStorageBuild = isolatedS3Build || isolatedPersonalBuild
 
 export const EXTERNAL_STORAGE_ROOT =
-  Application.applicationId === 'com.ainote.cloudlab'
-    ? '/data/user/0/com.ainote.cloudlab/files/Vaults'
-    : isolatedS3Build
-      ? '/data/user/0/com.ainote.s3test/files/Vaults'
-      : isolatedPersonalBuild
-        ? '/data/user/0/com.ainote.personal/files/Vaults'
-        : '/storage/emulated/0/BaiShou_Root'
+  Application.applicationId === 'com.ainote.cleanup.test'
+    ? '/data/user/0/com.ainote.cleanup.test/files/Vaults'
+    : Application.applicationId === 'com.ainote.cloudlab'
+      ? '/data/user/0/com.ainote.cloudlab/files/Vaults'
+      : isolatedS3Build
+        ? '/data/user/0/com.ainote.s3test/files/Vaults'
+        : isolatedPersonalBuild
+          ? '/data/user/0/com.ainote.personal/files/Vaults'
+          : '/storage/emulated/0/BaiShou_Root'
 
 /** 展示 / 深链用 file URI */
 export const EXTERNAL_STORAGE_ROOT_URI = `file://${EXTERNAL_STORAGE_ROOT}`

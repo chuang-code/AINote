@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import {
-  BAISHOU_CLOUD_FALLBACK_PLANS,
   DEFAULT_BAISHOU_CLOUD_API_URL,
   normalizeBaiShouCloudClientErrorMessage,
   type BaiShouCloudAccountOverviewDto,
@@ -22,11 +21,14 @@ import {
 } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 import { StackScreenLayout } from '../../components/StackScreenLayout'
+import {
+  resolveMobileCloudCopyKey,
+  resolveMobileCloudPageTitleKey
+} from './official-cloud-mobile-personal-copy'
 import { getStackScreenChrome } from '../../components/stackScreenChrome'
 import { useBaishou } from '../../providers/BaishouProvider'
 import { useIncrementalSync } from '../../providers/IncrementalSyncProvider'
 import { useNetworkStatus } from '../../providers/NetworkProvider'
-import { subscribeMobileCloudOrderLifecycle } from '../../services/mobile-baishou-cloud-order-poller.service'
 import {
   emitMobileCloudAutoSyncTrigger,
   mobileBaiShouCloudSessionStore,
@@ -41,8 +43,8 @@ import {
 import { OfficialCloudMobileDevicesModal } from './OfficialCloudMobileDevicesModal'
 import { OfficialCloudMobileKeyCard } from './OfficialCloudMobileKeyCard'
 import { OfficialCloudMobileLoginView } from './OfficialCloudMobileLoginView'
+import { resolveMobileCloudLoginInitialEndpoint } from './official-cloud-mobile-endpoint-gate'
 import { OfficialCloudMobileScopeCard } from './OfficialCloudMobileScopeCard'
-import { OfficialCloudMobileSupportCard } from './OfficialCloudMobileSupportCard'
 import { OfficialCloudMobileSyncControlCard } from './OfficialCloudMobileSyncControlCard'
 import { OfficialCloudMobileWorkspaceSwitchModal } from './OfficialCloudMobileWorkspaceSwitchModal'
 import { MobileSyncTrafficSettingsSection } from './MobileSyncTrafficSettingsSection'
@@ -93,7 +95,7 @@ export const OfficialCloudSyncScreen: React.FC = () => {
   const [overview, setOverview] = useState<BaiShouCloudAccountOverviewDto | null>(null)
   const [overviewError, setOverviewError] = useState<string | null>(null)
   const [envelope, setEnvelope] = useState<BaiShouCloudKeyEnvelopeDto | null>(null)
-  const [plans, setPlans] = useState<BaiShouCloudPlanSpecDto[]>(BAISHOU_CLOUD_FALLBACK_PLANS)
+  const plans: BaiShouCloudPlanSpecDto[] = []
   const [syncCfg, setSyncCfg] = useState<S3SyncConfig>(DEFAULT_CONFIG)
   const avatarChoice = useOfficialCloudMobileAvatarChoice({ services, dbReady, t, toast })
   const { checkAfterOverview, notifyAuthenticated, resetOnLogout } = avatarChoice
@@ -146,10 +148,9 @@ export const OfficialCloudSyncScreen: React.FC = () => {
           return
         }
         const client = mobileBaiShouCloudSessionStore.createApiClient(s.apiBaseUrl)
-        const [accRes, envRes, plansRes] = await Promise.allSettled([
+        const [accRes, envRes] = await Promise.allSettled([
           client.getAccountOverview(),
-          client.getKeyEnvelope(),
-          client.getPlans()
+          client.getKeyEnvelope()
         ])
         if (!mountedRef.current || reqId !== refreshSeqRef.current) return
 
@@ -180,9 +181,6 @@ export const OfficialCloudSyncScreen: React.FC = () => {
           setEnvelope(envRes.value.envelope)
           await mobileBaiShouCloudSessionStore.setCachedKeyEnvelope(envRes.value.envelope)
           await mobileBaiShouCloudSessionStore.reconcileDekWithEnvelope(envRes.value.envelope)
-        }
-        if (plansRes.status === 'fulfilled' && plansRes.value.plans.length > 0) {
-          setPlans(plansRes.value.plans)
         }
         const post = await mobileBaiShouCloudSessionStore.getSessionState()
         if (!mountedRef.current || reqId !== refreshSeqRef.current) return
@@ -225,14 +223,6 @@ export const OfficialCloudSyncScreen: React.FC = () => {
       }
     }, [refreshAll])
   )
-
-  useEffect(() => {
-    return subscribeMobileCloudOrderLifecycle((event) => {
-      if (event.type === 'paid' && sessionRef.current?.loggedIn) {
-        void refreshAll()
-      }
-    })
-  }, [refreshAll])
 
   useEffect(() => {
     return subscribeMobileCloudSessionChange(() => {
@@ -370,7 +360,7 @@ export const OfficialCloudSyncScreen: React.FC = () => {
   const chrome = getStackScreenChrome(colors)
 
   return (
-    <StackScreenLayout title={t('settings.official_cloud_sync', '官方云同步')} {...chrome}>
+    <StackScreenLayout title={t(resolveMobileCloudPageTitleKey(), '官方云同步')} {...chrome}>
       <KeyboardAwareScrollView
         ref={scrollRef}
         style={styles.flex1}
@@ -384,12 +374,15 @@ export const OfficialCloudSyncScreen: React.FC = () => {
       >
         {initializing ? (
           <Text style={[styles.caption, { color: colors.textSecondary }]}>
-            {t('official_cloud.loading_state', '正在读取官方云同步状态…')}
+            {t(
+              resolveMobileCloudCopyKey('official_cloud.loading_state'),
+              '正在读取官方云同步状态…'
+            )}
           </Text>
         ) : !session?.loggedIn ? (
           <View style={styles.stack}>
             <OfficialCloudMobileLoginView
-              initialApiBaseUrl={session?.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL}
+              initialApiBaseUrl={resolveMobileCloudLoginInitialEndpoint(session)}
               colors={colors}
               onAuthenticated={(next) => {
                 sessionRef.current = next
@@ -399,7 +392,6 @@ export const OfficialCloudSyncScreen: React.FC = () => {
                 void refreshAll({ initialSession: next })
               }}
             />
-            <OfficialCloudMobileSupportCard colors={colors} />
           </View>
         ) : (
           <View style={styles.stack}>
@@ -419,7 +411,6 @@ export const OfficialCloudSyncScreen: React.FC = () => {
                 setRefreshing(false)
                 void actions.handleLogout()
               }}
-              onJumpToPlans={() => router.push('/settings/official-cloud-plans')}
               onProfileUpdated={(nextSession) => {
                 sessionRef.current = nextSession
                 setSession(nextSession)
@@ -441,6 +432,7 @@ export const OfficialCloudSyncScreen: React.FC = () => {
               subscriptionStatus={
                 overview?.subscription?.status ?? session.subscriptionStatus ?? null
               }
+              hasRefreshFailure={Boolean(overviewError)}
               isCloudSwitchOn={isCloudSwitchOn}
               unlocked={session.unlocked}
               isSyncBusy={isSyncing || isPlanning}
@@ -457,7 +449,6 @@ export const OfficialCloudSyncScreen: React.FC = () => {
             />
             <MobileSyncTrafficSettingsSection variant="card" />
             <OfficialCloudMobileScopeCard colors={colors} mode="official-cloud" />
-            <OfficialCloudMobileSupportCard colors={colors} />
           </View>
         )}
       </KeyboardAwareScrollView>

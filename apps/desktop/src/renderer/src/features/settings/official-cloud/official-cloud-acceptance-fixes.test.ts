@@ -214,14 +214,9 @@ describe('Official Cloud Live Acceptance Fixes (Tasks 1–6 + White/Neutral Top-
     expect(headerSrc).toContain('{!loggingOut ? <LogOut size={13} /> : null}')
     expect(headerSrc).toContain('layerStyles.nicknameInputBox')
 
-    const supportSrc = fs.readFileSync(path.join(__dirname, 'OfficialCloudSupportCard.tsx'), 'utf8')
-    expect(supportSrc).toContain('234030411')
-    expect(supportSrc).toContain('618635637')
-    expect(supportSrc).toContain('ansontrio1004@gmail.com')
-
     const pageSrc = fs.readFileSync(path.join(__dirname, 'OfficialCloudSyncPage.tsx'), 'utf8')
-    expect(pageSrc).toContain('<OfficialCloudSupportCard />')
-    expect(pageSrc).toContain('isOpen={plansModalOpen}')
+    expect(pageSrc).not.toContain('<OfficialCloudSupportCard')
+    expect(pageSrc).not.toContain('plansModalOpen')
 
     const celebrateSrc = fs.readFileSync(
       path.join(__dirname, 'OfficialCloudCelebrationModal.tsx'),
@@ -246,9 +241,9 @@ describe('Official Cloud Live Acceptance Fixes (Tasks 1–6 + White/Neutral Top-
       path.join(__dirname, 'OfficialCloudAccountHeader.tsx'),
       'utf8'
     )
-    expect(headerSrc).toContain('session.subscriptionStatus')
     expect(headerSrc).toContain('isOfflineWithoutOverview')
-    expect(headerSrc).toContain('member_plaque_offline_cached_desc')
+    expect(headerSrc).toContain('btn_refresh_overview')
+    expect(headerSrc).not.toContain('member_plaque_offline_cached_desc')
 
     const pageSrc = fs.readFileSync(path.join(__dirname, 'OfficialCloudSyncPage.tsx'), 'utf8')
     expect(pageSrc).toContain('overviewError')
@@ -332,7 +327,7 @@ describe('Official Cloud Live Acceptance Fixes (Tasks 1–6 + White/Neutral Top-
       path.join(__dirname, 'OfficialCloudAccountHeader.tsx'),
       'utf8'
     )
-    expect(headerSrc).toContain('最晚于 7 天内清理完毕')
+    expect(headerSrc).not.toContain('最晚于 7 天内清理完毕')
     expect(headerSrc).not.toMatch(/在?\s*7\s*天内进入/)
 
     const plansFaqSrc = fs.readFileSync(

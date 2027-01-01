@@ -296,7 +296,7 @@ describe('Mobile Official Cloud Logout DEK Purge, Sibling Workspace Switch & Com
     expect(deletionSrc).toContain('key="deletion-entry-footer"')
     expect(deletionSrc).toContain('styles.coolingActions')
     expect(agreementSrc).toContain('getLegalAgreement')
-    expect(agreementSrc).toContain('BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN')
+    expect(agreementSrc).toContain('resolveBaiShouCloudUserAgreementMarkdown')
   })
 
   it('pulls remote GET /v1/billing/orders on fresh mobile device and falls back to local cache when offline', async () => {

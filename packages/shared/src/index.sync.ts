@@ -350,6 +350,7 @@ export {
 } from './sync/prepare-vault-rename-pass.util'
 export type { PreparedVaultRenamePass } from './sync/prepare-vault-rename-pass.util'
 export * from './sync/baishou-cloud-account.types'
+export * from './sync/baishou-cloud-endpoint-explicit'
 export * from './sync/baishou-cloud-addon-grace.util'
 export {
   bytesToHex,

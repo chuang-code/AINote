@@ -8,6 +8,7 @@ import {
   decryptPayloadWithDekHex,
   normalizeBaiShouCloudApiBaseUrl,
   parseCloudHeadVersionId,
+  PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE,
   sha256HexAsyncCrossPlatform
 } from '@baishou/shared'
 import { APP_VERSION_NUMBER } from '../../app-version'
@@ -130,6 +131,12 @@ export async function previewCloudSnapshotReadOnly(params: {
 }> {
   await mobileBaiShouCloudSessionStore.ensureLoaded()
   const session = mobileBaiShouCloudSessionStore.peekCached()
+  if (
+    typeof mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked === 'function' &&
+    mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked()
+  ) {
+    throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+  }
   const accessToken = session.accessToken.trim()
   const dekHex = session.dekHex
   if (!accessToken || dekHex.length !== 64) {
@@ -183,6 +190,12 @@ export async function downloadMobileCloudVersionsForLocalCache(
   if (items.length === 0) return []
   await mobileBaiShouCloudSessionStore.ensureLoaded()
   const session = mobileBaiShouCloudSessionStore.peekCached()
+  if (
+    typeof mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked === 'function' &&
+    mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked()
+  ) {
+    return []
+  }
   const accessToken = session.accessToken.trim()
   const dekHex = session.dekHex
   if (!accessToken || dekHex.length !== 64) return []

@@ -33,6 +33,7 @@ export function buildMobileSessionStateDto(
   const uid = cur.user?.id
   return {
     apiBaseUrl: cur.apiBaseUrl,
+    apiBaseUrlExplicit: cur.apiBaseUrlExplicit !== false,
     loggedIn: Boolean(cur.accessToken && cur.user),
     unlocked: Boolean(cur.accessToken && cur.dekHex.length === 64),
     deviceId: cur.deviceId,

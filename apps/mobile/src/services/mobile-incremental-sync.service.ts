@@ -254,15 +254,28 @@ export class MobileIncrementalSyncService {
   async getConfig(): Promise<S3SyncConfig> {
     const { mobileBaiShouCloudSessionStore } = await import('./mobile-baishou-cloud-session.store')
     const cloudSession = await mobileBaiShouCloudSessionStore.ensureLoaded()
+    const guardStore = mobileBaiShouCloudSessionStore as unknown as {
+      isPersonalBuild?: () => boolean
+      isPersonalEndpointBlocked?: () => boolean
+    }
+    const personal = guardStore.isPersonalBuild?.() === true
+    const personalBlocked = personal && guardStore.isPersonalEndpointBlocked?.() === true
     const hydrate = (cfg: S3SyncConfig): S3SyncConfig => {
-      const url = cfg.cloudApiBaseUrl || cloudSession.apiBaseUrl
       applySyncConfirmDelayFromConfig(cfg)
+      // 自用版：S3 / WebDAV 配置原样返回，不注入云端地址与凭据（否则保存时会被隐式改写）
+      if (personal && cfg.target !== 'baishou-cloud') return normalizeVaultConfig(cfg)
+      // 自用版：同步配置只暴露用户显式保存的地址，未确认时留空，绝不回填默认上游
+      const url = personal
+        ? personalBlocked
+          ? ''
+          : cloudSession.apiBaseUrl
+        : cfg.cloudApiBaseUrl || cloudSession.apiBaseUrl
       return normalizeVaultConfig({
         ...cfg,
         cloudApiBaseUrl: url,
         cloudAccessToken: cloudSession.accessToken,
         cloudDekHex: cloudSession.dekHex,
-        cloudReady: mobileBaiShouCloudSessionStore.isSyncReady(url)
+        cloudReady: personalBlocked ? false : mobileBaiShouCloudSessionStore.isSyncReady(url)
       })
     }
 
@@ -279,13 +292,32 @@ export class MobileIncrementalSyncService {
     return hydrate(normalizeVaultConfig(null))
   }
 
+  private async readRawDiskConfig(): Promise<Partial<S3SyncConfig> | null> {
+    try {
+      const configPath = await this.rootConfigPath()
+      if (!(await this.fileSystem.exists(configPath))) return null
+      return JSON.parse(await this.fileSystem.readFile(configPath)) as Partial<S3SyncConfig>
+    } catch {
+      return null
+    }
+  }
+
   async saveConfig(config: Partial<S3SyncConfig>): Promise<void> {
     const merged = normalizeVaultConfig({ ...(await this.getConfig()), ...config })
     applySyncConfirmDelayFromConfig(merged)
-    if (merged.target === 'baishou-cloud' && merged.cloudApiBaseUrl) {
-      const { mobileBaiShouCloudSessionStore } =
-        await import('./mobile-baishou-cloud-session.store')
+    const { mobileBaiShouCloudSessionStore } = await import('./mobile-baishou-cloud-session.store')
+    const guardStore = mobileBaiShouCloudSessionStore as unknown as {
+      isPersonalBuild?: () => boolean
+    }
+    const personal = guardStore.isPersonalBuild?.() === true
+    if (merged.target === 'baishou-cloud' && merged.cloudApiBaseUrl && !personal) {
       await mobileBaiShouCloudSessionStore.setApiBaseUrl(merged.cloudApiBaseUrl)
+    }
+    if (personal && merged.target === 'baishou-cloud') {
+      // 自用版：磁盘上的旧地址与账号归属属于用户历史数据，不能被会话投影覆盖
+      const raw = await this.readRawDiskConfig()
+      if (typeof raw?.cloudApiBaseUrl === 'string') merged.cloudApiBaseUrl = raw.cloudApiBaseUrl
+      if (typeof raw?.cloudUserId === 'string') merged.cloudUserId = raw.cloudUserId
     }
     const configPath = await this.rootConfigPath()
     await this.fileSystem.writeFile(

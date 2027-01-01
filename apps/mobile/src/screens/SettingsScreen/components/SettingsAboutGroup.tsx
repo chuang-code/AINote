@@ -11,6 +11,7 @@ import {
   useOpenFeedbackChannel
 } from '@baishou/ui/native'
 import { UpdateSettingsSection } from './UpdateSettingsSection'
+import { IS_PERSONAL_BUILD } from '../../../constants/app-identity'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 
 interface SettingsAboutGroupProps {
@@ -40,6 +41,7 @@ export const SettingsAboutGroup: React.FC<SettingsAboutGroupProps> = ({ groupCar
       <View style={[styles.groupCard, groupCardStyle]}>
         <AboutSettingsCard
           embedded
+          personalBuild={IS_PERSONAL_BUILD}
           onNavigateAbout={() => router.push('/settings/about')}
           onNavigatePrivacy={() => router.push('/settings/privacy')}
           onOpenFeedback={() => void openFeedback()}

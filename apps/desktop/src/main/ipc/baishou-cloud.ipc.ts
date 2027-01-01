@@ -17,6 +17,7 @@ import {
 import { baishouCloudSessionStore } from '../services/baishou-cloud-session.store'
 import { refreshActiveBaiShouCloudSyncServiceIfNeeded } from './incremental-sync-service.factory'
 import {
+  assertPersonalCloudEndpointConfirmed,
   cancelDesktopCloudAccountDeletion,
   equipDesktopCloudTitle,
   getDesktopCloudEquippedTitle,
@@ -72,7 +73,7 @@ export function registerBaiShouCloudIPC(): void {
   })
 
   ipcMain.handle('baishouCloud:setApiBaseUrl', async (_, apiBaseUrl: string) => {
-    baishouCloudSessionStore.setApiBaseUrl(apiBaseUrl)
+    baishouCloudSessionStore.setApiBaseUrl(apiBaseUrl, { explicit: true })
     await refreshActiveBaiShouCloudSyncServiceIfNeeded()
     baishouCloudRealtimeService.refreshConnection()
     return baishouCloudSessionStore.getSessionState()
@@ -88,6 +89,7 @@ export function registerBaiShouCloudIPC(): void {
         apiBaseUrl?: string
       }
     ) => {
+      assertPersonalCloudEndpointConfirmed()
       const targetUrl = resolveClientOverrideUrl(payload.apiBaseUrl)
       if (targetUrl) {
         baishouCloudSessionStore.setApiBaseUrl(targetUrl)

@@ -1,5 +1,9 @@
 {
   "about": {
+    "ainote_title": "關於 AINote",
+    "ainote_project": "專案",
+    "ainote_personal": "AINote 自用版",
+    "ainote_origin": "基於白守二次開發",
     "title": "關於白守",
     "app_name": "白守",
     "developer_label": "開發者",

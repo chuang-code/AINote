@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import {
   BAISHOU_CLOUD_FALLBACK_PLANS,
   canPurchaseBaiShouCloudAddon,
-  DEFAULT_BAISHOU_CLOUD_API_URL,
   normalizeBaiShouCloudClientErrorMessage,
   resolveBaiShouCloudReadonlyGraceState,
   type BaiShouCloudAccountOverviewDto,
@@ -40,6 +39,7 @@ import { OfficialCloudMobileCheckoutModal } from './OfficialCloudMobileCheckoutM
 import { OfficialCloudMobileOrdersModal } from './OfficialCloudMobileOrdersModal'
 import { OfficialCloudMobilePlansCard } from './OfficialCloudMobilePlansCard'
 import { OfficialCloudMobilePlansFaqModal } from './OfficialCloudMobilePlansFaqModal'
+import { resolveMobileCloudLoginInitialEndpoint } from './official-cloud-mobile-endpoint-gate'
 import {
   formatOfficialCloudTierLabel,
   resolveOfficialCloudTierFromPlanId,
@@ -145,7 +145,7 @@ export const OfficialCloudPlansScreen: React.FC = () => {
     })
   }, [refreshPlansAndOverview])
 
-  const apiBaseUrl = session?.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
+  const apiBaseUrl = resolveMobileCloudLoginInitialEndpoint(session ?? null)
   const isKeyUnlocked = Boolean(session?.unlocked)
   const catalog = useMemo(() => (plans.length > 0 ? plans : BAISHOU_CLOUD_FALLBACK_PLANS), [plans])
   const sub = overview?.subscription ?? null

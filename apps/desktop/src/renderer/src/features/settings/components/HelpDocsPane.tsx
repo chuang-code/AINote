@@ -13,6 +13,7 @@ import {
   type HelpDocsWebviewFailLoad
 } from '../help-docs-webview.util'
 import styles from './HelpDocsPane.module.css'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 
 export const HelpDocsPane: React.FC = () => {
   const { t } = useTranslation()
@@ -21,6 +22,7 @@ export const HelpDocsPane: React.FC = () => {
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
+    if (IS_PERSONAL_BUILD) return
     const host = hostRef.current
     if (!host) return
     let disposed = false
@@ -76,6 +78,19 @@ export const HelpDocsPane: React.FC = () => {
 
   const openInBrowser = () => {
     void window.api.shell.openExternal(HELP_DOCS_QUICK_START_URL)
+  }
+
+  if (IS_PERSONAL_BUILD) {
+    return (
+      <SettingsPageChrome title={t('settings.help_docs', '使用教程')} layout="stack">
+        <p>
+          {t(
+            'settings.help_docs_personal_note',
+            '自用版不内置在线教程，请参考你自建服务的说明文档。'
+          )}
+        </p>
+      </SettingsPageChrome>
+    )
   }
 
   return (

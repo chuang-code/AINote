@@ -22,6 +22,7 @@ import {
   getOrchestrator,
   getSyncService,
   peekSyncService,
+  readPersistedSyncConfigFromDisk,
   resetSyncService
 } from './incremental-sync-service.factory'
 import {
@@ -37,8 +38,31 @@ export {
   resetSyncService
 }
 
-function hydrateBaiShouCloudConfigState(cfg: S3SyncConfig): S3SyncConfig {
+type PersonalEndpointGuardStore = {
+  isPersonalBuild?: () => boolean
+  isPersonalEndpointBlocked?: () => boolean
+}
+
+function readPersonalEndpointGuard(): { personal: boolean; blocked: boolean } {
+  const store = baishouCloudSessionStore as unknown as PersonalEndpointGuardStore
+  const personal = store.isPersonalBuild?.() === true
+  return { personal, blocked: personal && store.isPersonalEndpointBlocked?.() === true }
+}
+
+export function hydrateBaiShouCloudConfigState(cfg: S3SyncConfig): S3SyncConfig {
   const sessionState = baishouCloudSessionStore.getSessionState()
+  const guard = readPersonalEndpointGuard()
+  if (guard.personal) {
+    // 自用版：S3 / WebDAV 配置原样返回，绝不注入云端地址与就绪状态（否则保存时会被隐式改写）
+    if (cfg.target !== 'baishou-cloud') return cfg
+    // 自用版：同步配置只暴露用户显式保存的地址，未确认时留空，绝不回填默认上游
+    const url = guard.blocked ? '' : sessionState.apiBaseUrl
+    return {
+      ...cfg,
+      cloudApiBaseUrl: url,
+      cloudReady: url ? baishouCloudSessionStore.isSyncReady(url) : false
+    }
+  }
   const effectiveUrl = sessionState.loggedIn
     ? sessionState.apiBaseUrl
     : cfg.cloudApiBaseUrl || sessionState.apiBaseUrl
@@ -61,6 +85,14 @@ export function registerIncrementalSyncIPC() {
       const cfg = await service.getConfig()
       return hydrateBaiShouCloudConfigState(cfg)
     }
+    // 服务未初始化（例如自用版因地址或账号不一致而拒绝）时仍回显磁盘上已保存的设置，
+    // 否则界面会回落到默认配置，用户一保存就把原有设置覆盖掉
+    const raw = await readPersistedSyncConfigFromDisk()
+    if (raw) {
+      return hydrateBaiShouCloudConfigState(
+        normalizeIncrementalSyncConfigFields({ ...getDefaultSyncConfig(), ...raw })
+      )
+    }
     return hydrateBaiShouCloudConfigState(getDefaultSyncConfig())
   })
 
@@ -71,7 +103,24 @@ export function registerIncrementalSyncIPC() {
     })
     if (merged.target === 'baishou-cloud') {
       const sessionState = baishouCloudSessionStore.getSessionState()
-      if (sessionState.loggedIn) {
+      const guard = readPersonalEndpointGuard()
+      if (guard.personal) {
+        // 自用版：凭据与密钥只能来自当前会话，不写入配置（核心会优先用它们做密钥投影）
+        delete merged.cloudAccessToken
+        delete merged.cloudRefreshToken
+        delete merged.cloudDekHex
+        merged.secretKey = ''
+        if (guard.blocked) {
+          // 自用版：地址尚未确认时保留磁盘上已保存的地址，绝不写入空值或上游默认值
+          const raw = await readPersistedSyncConfigFromDisk()
+          merged.cloudApiBaseUrl =
+            typeof raw?.cloudApiBaseUrl === 'string' ? raw.cloudApiBaseUrl : ''
+          if (typeof raw?.cloudUserId === 'string') merged.cloudUserId = raw.cloudUserId
+        } else {
+          // 自用版：同步配置不得回写会话地址（否则会把上游默认地址写回已保存地址）
+          merged.cloudApiBaseUrl = sessionState.apiBaseUrl
+        }
+      } else if (sessionState.loggedIn) {
         merged.cloudApiBaseUrl = sessionState.apiBaseUrl
       } else if (merged.cloudApiBaseUrl) {
         merged.cloudApiBaseUrl = baishouCloudSessionStore.setApiBaseUrl(merged.cloudApiBaseUrl)
@@ -96,11 +145,15 @@ export function registerIncrementalSyncIPC() {
         ...config
       })
       if (merged.target === 'baishou-cloud') {
-        const cloudClient = baishouCloudSessionStore.createIncrementalSyncClient(
-          merged.cloudApiBaseUrl || merged.endpoint || undefined,
-          merged.cloudAccessToken || merged.accessKey || undefined,
-          merged.cloudDekHex || merged.secretKey || undefined
-        )
+        const guard = readPersonalEndpointGuard()
+        // 自用版：忽略渲染层传入的地址与凭据覆盖，仅使用会话中用户显式保存的地址与密钥
+        const cloudClient = guard.personal
+          ? baishouCloudSessionStore.createIncrementalSyncClient()
+          : baishouCloudSessionStore.createIncrementalSyncClient(
+              merged.cloudApiBaseUrl || merged.endpoint || undefined,
+              merged.cloudAccessToken || merged.accessKey || undefined,
+              merged.cloudDekHex || merged.secretKey || undefined
+            )
         cloudClient.setVaultPath(syncRoot)
         await cloudClient.getSyncHead()
         baishouCloudRealtimeService.notifyServerReachable?.()

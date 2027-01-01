@@ -3,9 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Cloud, Eye, EyeOff } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import {
-  DEFAULT_BAISHOU_CLOUD_API_URL,
   DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION,
-  normalizeBaiShouCloudApiBaseUrl,
   normalizeBaiShouCloudClientErrorMessage,
   normalizeBaiShouCloudEmailInput,
   splitAgreementLinkTitle,
@@ -25,6 +23,11 @@ import { OfficialCloudMobileAgreementModal } from './OfficialCloudMobileAgreemen
 import { OfficialCloudMobileAgreementPromptModal } from './OfficialCloudMobileAgreementPromptModal'
 import { OfficialCloudMobileEmailField } from './OfficialCloudMobileEmailField'
 import { OfficialCloudMobileHeroSection } from './OfficialCloudMobileHeroSection'
+import {
+  guardMobileCloudEndpoint,
+  resolveMobileCloudEndpointDraft
+} from './official-cloud-mobile-endpoint-gate'
+import { resolveMobileCloudCopyKey } from './official-cloud-mobile-personal-copy'
 import { OfficialCloudMobileLoginDevEndpoint } from './OfficialCloudMobileLoginDevEndpoint'
 import {
   submitMobileCloudAuth,
@@ -66,16 +69,14 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
 
   const [endpointDirty, setEndpointDirty] = useState(false)
   const [effectiveUrl, setEffectiveUrl] = useState(() =>
-    normalizeBaiShouCloudApiBaseUrl(initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL)
+    resolveMobileCloudEndpointDraft(initialApiBaseUrl)
   )
   const [countdown, setCountdown] = useState(0)
   const [sendingCode, setSendingCode] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    setEffectiveUrl(
-      normalizeBaiShouCloudApiBaseUrl(initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL)
-    )
+    setEffectiveUrl(resolveMobileCloudEndpointDraft(initialApiBaseUrl))
   }, [initialApiBaseUrl])
 
   useEffect(() => {
@@ -89,6 +90,9 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
     return () => clearTimeout(timer)
   }, [countdown])
 
+  const ensureEndpointUsable = () =>
+    guardMobileCloudEndpoint(endpointDirty, effectiveUrl, t, (m) => toast.showError(m))
+
   const handleSelectTab = (next: LoginTabMode) => {
     setPassword('')
     setConfirmPassword('')
@@ -96,10 +100,7 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
   }
 
   const executeSendCode = async () => {
-    if (endpointDirty) {
-      toast.showError('服务器地址尚未保存，请先保存节点')
-      return
-    }
+    if (!ensureEndpointUsable()) return
     const cleanEmail = normalizeBaiShouCloudEmailInput(email)
     if (!cleanEmail || !cleanEmail.includes('@')) {
       toast.showError(t('official_cloud.toast_enter_valid_email', '请填写有效的邮箱地址'))
@@ -144,10 +145,7 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
   }
 
   const executeSubmit = async () => {
-    if (endpointDirty) {
-      toast.showError('服务器地址尚未保存，请先保存节点')
-      return
-    }
+    if (!ensureEndpointUsable()) return
     const cleanEmail = normalizeBaiShouCloudEmailInput(email)
     if (!cleanEmail || !cleanEmail.includes('@')) {
       toast.showError(t('official_cloud.toast_enter_valid_email', '请填写有效的邮箱地址'))
@@ -249,8 +247,14 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
                 <Cloud size={18} color={colors.primary} strokeWidth={2} />
                 <Text style={[styles.cardHeadTitle, { color: colors.textPrimary }]}>
                   {mode === 'register'
-                    ? t('official_cloud.mobile_register_card_title', '注册白守官方云账号')
-                    : t('official_cloud.mobile_login_card_title', '登录白守官方云')}
+                    ? t(
+                        resolveMobileCloudCopyKey('official_cloud.mobile_register_card_title'),
+                        '注册白守官方云账号'
+                      )
+                    : t(
+                        resolveMobileCloudCopyKey('official_cloud.mobile_login_card_title'),
+                        '登录白守官方云'
+                      )}
                 </Text>
               </View>
               <SegmentedControl<LoginTabMode>

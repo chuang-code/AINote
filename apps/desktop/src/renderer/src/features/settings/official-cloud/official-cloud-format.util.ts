@@ -11,6 +11,17 @@ import {
   type BaiShouCloudPlanTier,
   type S3SyncConfig
 } from '@baishou/shared'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
+
+/**
+ * 自用版不得把默认上游地址回填进同步配置；仅在用户已填写地址时做规范化
+ * （`normalizeBaiShouCloudApiBaseUrl('')` 会回落到上游，因此空值必须短路）。
+ */
+function resolveCloudApiBaseUrlForPayload(raw: string | undefined | null): string {
+  const trimmed = (raw ?? '').trim()
+  if (!trimmed) return IS_PERSONAL_BUILD ? '' : DEFAULT_BAISHOU_CLOUD_API_URL
+  return normalizeBaiShouCloudApiBaseUrl(trimmed)
+}
 
 export type SelfHostedSyncTarget = 's3' | 'webdav'
 
@@ -242,9 +253,7 @@ export function buildSelfHostedSyncConfigPayload(
   const basePayload: Partial<S3SyncConfig> = {
     enabled: options?.preserveOfficialCloudActive ? true : form.enabled,
     target: options?.preserveOfficialCloudActive ? 'baishou-cloud' : form.target,
-    cloudApiBaseUrl: normalizeBaiShouCloudApiBaseUrl(
-      form.cloudApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
-    ),
+    cloudApiBaseUrl: resolveCloudApiBaseUrlForPayload(form.cloudApiBaseUrl),
     endpoint: normalizeIncrementalSyncRemoteUrl(form.endpoint),
     region: form.region.trim(),
     bucket: form.bucket.trim(),
@@ -277,9 +286,7 @@ export function buildOfficialCloudSyncConfigPayload(
   cloudUserId?: string | null
 ): Partial<S3SyncConfig> {
   const prev = existing ?? {}
-  const normalizedUrl = normalizeBaiShouCloudApiBaseUrl(
-    apiBaseUrl || prev.cloudApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
-  )
+  const normalizedUrl = resolveCloudApiBaseUrlForPayload(apiBaseUrl || prev.cloudApiBaseUrl)
   const resolvedUid = (cloudUserId ?? prev.cloudUserId ?? '').trim()
   return {
     ...prev,

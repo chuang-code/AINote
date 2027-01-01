@@ -489,14 +489,14 @@ describe('Official Cloud mobile Time Machine polish & AccountCard quota layout',
     expect(resolveCyclePriceUnitLabel('yearly', mockT)).toBe('/年')
 
     const accountSrc = readScreenFile('OfficialCloudMobileAccountCard.tsx')
-    expect(accountSrc).toContain('styles.memberMainCol')
-    expect(accountSrc).toContain('styles.memberActionCol')
+    expect(accountSrc).not.toContain('styles.memberMainCol')
+    expect(accountSrc).not.toContain('styles.memberActionCol')
     expect(accountSrc).toContain('<HelpTooltip')
     expect(accountSrc).not.toContain('quota_addon_suffix')
 
     const syncScreenSrc = readScreenFile('OfficialCloudSyncScreen.tsx')
     expect(syncScreenSrc).toContain('useFocusEffect')
-    expect(syncScreenSrc).toContain("router.push('/settings/official-cloud-plans')")
+    expect(syncScreenSrc).not.toContain("router.push('/settings/official-cloud-plans')")
 
     const plansScreenSrc = readScreenFile('OfficialCloudPlansScreen.tsx')
     const plansCardSrc = readScreenFile('OfficialCloudMobilePlansCard.tsx')

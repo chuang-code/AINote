@@ -1,22 +1,11 @@
 import React, { useRef, useState } from 'react'
-import {
-  BookMarked,
-  Camera,
-  Check,
-  KeyRound,
-  LogOut,
-  Pencil,
-  RefreshCw,
-  Sparkles,
-  X
-} from 'lucide-react'
+import { BookMarked, Camera, Check, KeyRound, LogOut, Pencil, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   clearCachedKeepsakes,
   normalizeBaiShouCloudClientErrorMessage,
   type BaiShouCloudAccountOverviewDto,
   type BaiShouCloudKeyEnvelopeStatusDto,
-  type BaiShouCloudPlanSpecDto,
   type BaiShouCloudSessionStateDto,
   type BaiShouCloudUserTitleDto,
   type S3SyncConfig
@@ -25,12 +14,8 @@ import { Button, Input, useToast } from '@baishou/ui'
 import { CloudUserTitleBadge } from '@baishou/ui/desktop/CloudUserTitleBadge'
 import { OfficialCloudAccountPasswordModal } from './OfficialCloudAccountPasswordModal'
 import { OfficialCloudKeepsakeModal } from './OfficialCloudKeepsakeModal'
-import {
-  compressCloudAvatarFileToDataUrl,
-  formatCloudDate,
-  formatTierBadgeLabel,
-  resolveTierFromPlanId
-} from './official-cloud-format.util'
+import { compressCloudAvatarFileToDataUrl } from './official-cloud-format.util'
+import { resolveCloudCopyKey } from './official-cloud-personal-copy'
 import pane from '../components/GeneralSettingsPane.module.css'
 import layerStyles from './OfficialCloudLayers.module.css'
 import styles from './OfficialCloudSync.module.css'
@@ -39,14 +24,11 @@ export interface OfficialCloudAccountHeaderProps {
   session: BaiShouCloudSessionStateDto
   overview?: BaiShouCloudAccountOverviewDto | null
   overviewError?: string | null
-  plans?: BaiShouCloudPlanSpecDto[]
   keyStatus: BaiShouCloudKeyEnvelopeStatusDto | null
-  isAutoSyncEnabled?: boolean
   refreshing: boolean
   onRefreshAll: () => void
   onManualRefresh?: () => void
   onLoggedOut: (nextSession: BaiShouCloudSessionStateDto) => void
-  onScrollToPlans?: () => void
   embedded?: boolean
 }
 
@@ -54,13 +36,10 @@ export const OfficialCloudAccountHeader: React.FC<OfficialCloudAccountHeaderProp
   session,
   overview,
   overviewError = null,
-  plans,
-  isAutoSyncEnabled = false,
   refreshing,
   onRefreshAll,
   onManualRefresh,
   onLoggedOut,
-  onScrollToPlans,
   embedded = false
 }) => {
   const { t } = useTranslation()
@@ -97,18 +76,11 @@ export const OfficialCloudAccountHeader: React.FC<OfficialCloudAccountHeaderProp
   const cloudAvatarUrl = cloudUser?.avatarUrl || null
   const avatarInitial = (cloudNickname || 'B').slice(0, 1).toUpperCase()
 
-  const sub = overview?.subscription ?? null
-  const effectiveSubStatus = sub?.status ?? session.subscriptionStatus ?? null
-  const activeTier =
-    sub && sub.status !== 'inactive' && sub.status !== 'expired_purged'
-      ? resolveTierFromPlanId(sub.planId, plans)
-      : null
-  const isSubActive = effectiveSubStatus === 'active'
-  const isSubGraceOrFrozen =
-    effectiveSubStatus === 'expired_readonly' || effectiveSubStatus === 'expired_frozen'
-  const isSubPurged = effectiveSubStatus === 'expired_purged'
-  const isOfflineWithoutOverview = !sub && Boolean(overviewError)
-  const isSyncingInitialSub = !sub && !overviewError && refreshing && effectiveSubStatus == null
+  const isOfflineWithoutOverview = !overview?.subscription && Boolean(overviewError)
+  const hasRefreshFailure = Boolean(overviewError)
+  const hasCachedOverview = Boolean(overview?.subscription)
+  const subStatus = overview?.subscription?.status ?? session.subscriptionStatus ?? null
+  const isAbnormalSubscription = subStatus !== null && subStatus !== 'active'
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -313,114 +285,25 @@ export const OfficialCloudAccountHeader: React.FC<OfficialCloudAccountHeaderProp
         </div>
       </div>
 
-      {/* Membership Identity Plaque (#2 & #25) */}
-      <div
-        className={`${layerStyles.memberPlaque}${
-          isSubActive
-            ? ` ${layerStyles.memberPlaqueActive}`
-            : isSubGraceOrFrozen || isOfflineWithoutOverview
-              ? ` ${layerStyles.memberPlaqueWarn}`
-              : ''
-        }`}
-      >
-        <div className={layerStyles.memberPlaqueInfoCol}>
-          <div className={layerStyles.memberPlaqueTop}>
-            <span className={layerStyles.memberPlaqueTitle}>
-              {isSubActive || isSubGraceOrFrozen
-                ? activeTier
-                  ? `${formatTierBadgeLabel(activeTier, t)} ${t('official_cloud.member_plaque_suffix', '会员')}`
-                  : t('official_cloud.member_plaque_active_tag', '官方云会员守护中')
-                : isSubPurged
-                  ? t('official_cloud.member_plaque_purged_title', '原订阅已超期且云端数据已清理')
-                  : isOfflineWithoutOverview
-                    ? t('official_cloud.member_plaque_offline_title', '暂无法连接白守云服务')
-                    : isSyncingInitialSub
-                      ? t(
-                          'official_cloud.member_plaque_syncing_title',
-                          '正在同步云端账户与会员状态…'
-                        )
-                      : t(
-                          'official_cloud.member_plaque_unsubscribed_title',
-                          '尚未开通官方云订阅方案'
-                        )}
-            </span>
-          </div>
-
-          {isSubActive ? (
-            isOfflineWithoutOverview ? (
+      {hasRefreshFailure ? (
+        <div className={styles.alertBox}>
+          <div className={styles.alertTextCol}>
+            <div className={styles.alertTitle}>
+              <RefreshCw size={14} />
+              {isOfflineWithoutOverview
+                ? t('official_cloud.member_plaque_offline_title', '暂无法连接白守云服务')
+                : t('official_cloud.overview_refresh_failed_title', '刷新账户状态失败')}
+            </div>
+            {hasCachedOverview ? (
               <div className={styles.metaText}>
                 {t(
-                  'official_cloud.member_plaque_offline_cached_desc',
-                  '暂时无法连接云端刷新最新配额明细，请检查网络或服务状态后重试。'
+                  'official_cloud.overview_refresh_failed_cached_desc',
+                  '当前显示的是上次成功获取的账户信息，最新状态刷新失败，请稍后重试。'
                 )}
               </div>
-            ) : (
-              <div className={layerStyles.memberPlaqueMetaRow}>
-                {sub?.currentPeriodEnd && (
-                  <span>
-                    {t('official_cloud.sub_expires_at', '有效期至 {{date}}', {
-                      date: formatCloudDate(sub.currentPeriodEnd, t)
-                    })}
-                  </span>
-                )}
-                <span>
-                  {isAutoSyncEnabled
-                    ? t('official_cloud.sync_auto_active_meta', '无感自动同步守护中')
-                    : t('official_cloud.sync_auto_paused_meta', '自动同步已暂停')}
-                </span>
-                {sub && sub.maxDevices > 0 && (
-                  <span>
-                    {t('official_cloud.quota_devices_summary', '在线设备 {{used}} / {{max}} 台', {
-                      used: overview?.activeDeviceCount ?? 1,
-                      max: sub.maxDevices
-                    })}
-                  </span>
-                )}
-              </div>
-            )
-          ) : effectiveSubStatus === 'expired_readonly' ? (
-            <div className={styles.metaText}>
-              {t(
-                'official_cloud.sub_grace_banner',
-                '订阅处于 30 天只读宽限期（至 {{date}}）：可正常拉取、查看历史版本与下载备份（可用有效加油包补充流量），请及时续费恢复上传；逾期后将停止云端访问并进入自动清理队列，最晚于 7 天内清理完毕。',
-                { date: formatCloudDate(sub?.readonlyPeriodEnd, t) }
-              )}
-            </div>
-          ) : effectiveSubStatus === 'expired_frozen' ? (
-            <div className={styles.metaText}>
-              {t(
-                'official_cloud.sub_frozen_banner',
-                '已超过 30 天宽限期，云端访问已停止，数据已进入自动清理队列（最晚于 {{date}} 前完成清除）：清除完成前续费可恢复。',
-                { date: formatCloudDate(sub?.frozenPeriodEnd, t) }
-              )}
-            </div>
-          ) : isSubPurged ? (
-            <div className={styles.metaText}>
-              {t(
-                'official_cloud.sub_purged_banner',
-                '原订阅已超期，云端历史密文已按规则清理完毕（本地设备明文不受影响）；重新开通任意订阅方案即可恢复多端云同步。'
-              )}
-            </div>
-          ) : isOfflineWithoutOverview ? (
+            ) : null}
             <div className={styles.metaText}>{overviewError}</div>
-          ) : isSyncingInitialSub ? (
-            <div className={styles.metaText}>
-              {t(
-                'official_cloud.member_plaque_syncing_desc',
-                '正在从云端同步最新会员期限与配额明细…'
-              )}
-            </div>
-          ) : (
-            <div className={styles.metaText}>
-              {t(
-                'official_cloud.member_plaque_unsubscribed_desc',
-                '开通任一四季方案，即刻解锁后台无感自动云同步、端到端加密备份与 30 天历史版本回退。'
-              )}
-            </div>
-          )}
-        </div>
-
-        {isOfflineWithoutOverview ? (
+          </div>
           <Button
             type="button"
             variant="outlined"
@@ -432,21 +315,21 @@ export const OfficialCloudAccountHeader: React.FC<OfficialCloudAccountHeaderProp
             {!refreshing ? <RefreshCw size={13} /> : null}
             {t('official_cloud.btn_refresh_overview', '刷新状态')}
           </Button>
-        ) : onScrollToPlans && !isSyncingInitialSub ? (
-          <Button
-            type="button"
-            variant={isSubActive ? 'outlined' : 'elevated'}
-            size="small"
-            className={isSubActive ? undefined : styles.primaryBtn}
-            onClick={onScrollToPlans}
-          >
-            <Sparkles size={13} />
-            {isSubActive || isSubGraceOrFrozen
-              ? t('official_cloud.btn_scroll_to_renew', '续费 / 升级方案')
-              : t('official_cloud.btn_scroll_to_subscribe', '选择订阅方案')}
-          </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
+
+      {isAbnormalSubscription ? (
+        <div className={styles.alertBox}>
+          <div className={styles.alertTextCol}>
+            <div className={styles.metaText}>
+              {t(
+                'official_cloud.subscription_abnormal_admin_hint',
+                '当前账户订阅状态异常，请联系服务管理员处理。'
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
       <OfficialCloudKeepsakeModal
         isOpen={keepsakeModalOpen}
         userId={cloudUser?.id ?? null}
@@ -482,7 +365,7 @@ export const OfficialCloudAccountHeader: React.FC<OfficialCloudAccountHeaderProp
     <div className={pane.stackGroup}>
       <div className={pane.sectionLabelRow}>
         <h3 className={pane.sectionLabel}>
-          {t('official_cloud.account_section_title', '云端账户与会员身份')}
+          {t(resolveCloudCopyKey('official_cloud.account_section_title'), '云端账户与会员身份')}
         </h3>
       </div>
 

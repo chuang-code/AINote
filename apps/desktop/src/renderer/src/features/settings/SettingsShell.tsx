@@ -35,8 +35,12 @@ import { pathnameToSettingsTabId, SETTINGS_TAB_SEGMENTS } from './settings-tabs.
 import { useRagRuntimeBridge } from './hooks/useRagRuntimeBridge'
 import { useSettingsRouteActive } from './hooks/useSettingsRouteActive'
 import { useSyncConflictState } from '../../lib/sync-conflict-store'
+import { resolveCloudNavLabel } from './official-cloud/official-cloud-personal-copy'
+import { IS_PERSONAL_BUILD } from '../../lib/personal-build'
 
 const NAV_ICON_SIZE = 18
+
+const cloudNavLabel = resolveCloudNavLabel()
 
 type SettingsTabItem =
   | { kind: 'section'; label: string }
@@ -68,16 +72,20 @@ export const SettingsShell: React.FC = () => {
         label: t('settings.general', '常规设置'),
         icon: <Settings size={NAV_ICON_SIZE} />
       },
-      {
-        id: 19,
-        kind: 'item',
-        label: t('settings.help_docs', '使用教程'),
-        icon: <BookOpen size={NAV_ICON_SIZE} />
-      },
+      ...(IS_PERSONAL_BUILD
+        ? []
+        : [
+            {
+              id: 19,
+              kind: 'item' as const,
+              label: t('settings.help_docs', '使用教程'),
+              icon: <BookOpen size={NAV_ICON_SIZE} />
+            }
+          ]),
       {
         id: 20,
         kind: 'item',
-        label: t('settings.official_cloud_sync', '官方云同步'),
+        label: t(cloudNavLabel.key, cloudNavLabel.fallback),
         icon: <Cloud size={NAV_ICON_SIZE} />
       },
       {
@@ -288,7 +296,10 @@ export const SettingsShell: React.FC = () => {
                     <div className="settings-nav-icon">{tab.icon}</div>
                     <span className="settings-nav-label">{tab.label}</span>
                     {tab.badge ? (
-                      <span className="settings-nav-badge" aria-label={t('data_sync.s3_pending_title', '待处理对象')}>
+                      <span
+                        className="settings-nav-badge"
+                        aria-label={t('data_sync.s3_pending_title', '待处理对象')}
+                      >
                         {tab.badge}
                       </span>
                     ) : null}

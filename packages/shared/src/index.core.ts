@@ -2,7 +2,7 @@
 
 export * from './types/legacy-migration.types'
 export * from './types/legacy-version-migration.types'
-export { default as i18n } from './i18n/i18n'
+export { default as i18n, enablePersonalUiCopyOverlay } from './i18n/i18n'
 export * from './i18n/i18n.types'
 export * from './utils/date.utils'
 export * from './message-metadata'

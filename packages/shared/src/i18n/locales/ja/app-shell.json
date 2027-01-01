@@ -1,5 +1,9 @@
 {
   "about": {
+    "ainote_title": "AINote について",
+    "ainote_project": "プロジェクト",
+    "ainote_personal": "AINote 個人版",
+    "ainote_origin": "白守を基に二次開発",
     "title": "白守について",
     "app_name": "白守",
     "developer_label": "開発者",

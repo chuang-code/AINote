@@ -103,7 +103,10 @@ describe('Mobile Official Cloud Addon Readonly Grace & Frozen Paused Transparenc
     expect(frozenBreakdown.hasActiveAddon).toBe(false)
     expect(frozenBreakdown.addonTone).toBe('paused')
     expect(frozenBreakdown.addonLine).toContain('已随只读宽限期结束暂停使用')
-    expect(frozenBreakdown.addonLine).toContain('2026-12-20 前续费会员可恢复剩余 8 GB')
+    expect(frozenBreakdown.addonLine).toContain('账面有效期至 2026-12-20')
+    expect(frozenBreakdown.addonLine).toContain('剩余 8 GB')
+    expect(frozenBreakdown.addonLine).toContain('请联系服务管理员处理')
+    expect(frozenBreakdown.addonLine).not.toContain('续费')
     expect(frozenBreakdown.inlineAddonRiskNote).toContain('已随只读宽限期结束暂停使用')
   })
 

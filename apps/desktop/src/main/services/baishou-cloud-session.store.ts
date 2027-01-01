@@ -10,6 +10,7 @@ import {
   isAccessTokenExpired,
   isAccessTokenExpiringSoon,
   normalizeBaiShouCloudApiBaseUrl,
+  PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE,
   resolveAccessTokenExpiresAtMs,
   resolvePersistedDekForUser,
   shouldRevokeBaiShouCloudAuth,
@@ -45,6 +46,15 @@ export type { PersistedCloudSessionData }
 
 const SESSION_FILENAME = 'baishou-cloud-session.enc.json'
 const MAX_STORED_ORDERS = 50
+
+/** 自用版构建判定：仅读环境变量，避免会话存储额外依赖 electron app。 */
+function isPersonalDesktopBuild(): boolean {
+  return (
+    process.env.AINOTE_PERSONAL === '1' &&
+    process.env.AINOTE_CLOUD_LAB !== '1' &&
+    process.env.AINOTE_SANDBOX !== '1'
+  )
+}
 
 class BaiShouCloudSessionStore {
   private cache: PersistedCloudSessionData | null = null
@@ -111,13 +121,16 @@ class BaiShouCloudSessionStore {
     return this.getData().apiBaseUrl
   }
 
-  setApiBaseUrl(apiBaseUrl: string): string {
+  setApiBaseUrl(apiBaseUrl: string, options?: { explicit?: boolean }): string {
     const normalized = resolveDesktopCloudApiUrl(apiBaseUrl)
     const cur = this.getData()
+    const curExplicit = cur.apiBaseUrlExplicit !== false
+    const nextExplicit = options?.explicit === true ? true : curExplicit
     if (cur.apiBaseUrl !== normalized) {
       this.saveData({
         ...cur,
         apiBaseUrl: normalized,
+        apiBaseUrlExplicit: nextExplicit,
         user: null,
         accessToken: '',
         refreshToken: '',
@@ -126,8 +139,31 @@ class BaiShouCloudSessionStore {
       })
       this.notifyAuthCleared()
       this.broadcastSessionUpdated()
+    } else if (nextExplicit !== curExplicit) {
+      this.saveData({ ...cur, apiBaseUrlExplicit: nextExplicit })
+      this.broadcastSessionUpdated()
     }
     return normalized
+  }
+
+  isApiBaseUrlExplicit(): boolean {
+    return this.getData().apiBaseUrlExplicit !== false
+  }
+
+  /** 自用版构建判定（仅读环境变量），供调用方决定是否禁止隐式回填默认上游地址。 */
+  isPersonalBuild(): boolean {
+    return isPersonalDesktopBuild()
+  }
+
+  /** 自用版且服务器地址未经用户显式保存：此时不得向默认上游发起任何请求。 */
+  isPersonalEndpointBlocked(): boolean {
+    return isPersonalDesktopBuild() && this.getData().apiBaseUrlExplicit === false
+  }
+
+  assertPersonalEndpointConfirmed(): void {
+    if (this.isPersonalEndpointBlocked()) {
+      throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+    }
   }
 
   getClientVersion(): string {
@@ -331,6 +367,7 @@ class BaiShouCloudSessionStore {
     const cur = this.getData()
     return {
       apiBaseUrl: cur.apiBaseUrl,
+      apiBaseUrlExplicit: cur.apiBaseUrlExplicit !== false,
       loggedIn: Boolean(cur.accessToken && cur.user),
       unlocked: Boolean(cur.accessToken && dekHex.length === 64),
       deviceId: cur.deviceId,
@@ -390,6 +427,7 @@ class BaiShouCloudSessionStore {
     failedAccessToken?: string,
     fetchImpl?: typeof fetch
   ): Promise<string | null> {
+    this.assertPersonalEndpointConfirmed()
     const cur = this.getData()
     if (overrideBaseUrl && resolveDesktopCloudApiUrl(overrideBaseUrl) !== cur.apiBaseUrl)
       throw new Error('同步服务器已切换，请重新登录')
@@ -439,6 +477,7 @@ class BaiShouCloudSessionStore {
     overrideBaseUrl?: string,
     fetchImpl?: typeof fetch
   ): Promise<string> {
+    this.assertPersonalEndpointConfirmed()
     const cur = this.getData()
     if (overrideBaseUrl && resolveDesktopCloudApiUrl(overrideBaseUrl) !== cur.apiBaseUrl)
       throw new Error('同步服务器已切换，请重新登录')
@@ -475,6 +514,7 @@ class BaiShouCloudSessionStore {
     overrideBaseUrl?: string,
     options?: { fetchImpl?: typeof fetch; timeoutMs?: number }
   ): BaiShouCloudApiClient | null {
+    this.assertPersonalEndpointConfirmed()
     const cur = this.getData()
     if (overrideBaseUrl && resolveDesktopCloudApiUrl(overrideBaseUrl) !== cur.apiBaseUrl)
       throw new Error('同步服务器已切换，请重新登录')
@@ -491,6 +531,7 @@ class BaiShouCloudSessionStore {
     overrideBaseUrl?: string,
     options?: { fetchImpl?: typeof fetch }
   ): BaiShouCloudApiClient {
+    this.assertPersonalEndpointConfirmed()
     return buildDesktopCloudApiClient({
       apiBaseUrl: overrideBaseUrl || this.getApiBaseUrl(),
       getBaseUrl: () => overrideBaseUrl || this.getApiBaseUrl(),
@@ -508,6 +549,7 @@ class BaiShouCloudSessionStore {
     fallbackToken?: string,
     fallbackDek?: string
   ): IncrementalBaiShouCloudClient {
+    this.assertPersonalEndpointConfirmed()
     const dekHex = this.getDekHex()
     const cur = this.getData()
     const baseUrl = resolveDesktopCloudApiUrl(overrideBaseUrl || cur.apiBaseUrl)

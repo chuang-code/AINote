@@ -2,9 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Cloud, Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  DEFAULT_BAISHOU_CLOUD_API_URL,
   DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION,
-  normalizeBaiShouCloudApiBaseUrl,
   normalizeBaiShouCloudClientErrorMessage,
   normalizeBaiShouCloudEmailInput,
   splitAgreementLinkTitle,
@@ -16,6 +14,8 @@ import { OfficialCloudAgreementPromptModal } from './OfficialCloudAgreementPromp
 import { OfficialCloudEmailInput } from './OfficialCloudEmailInput'
 import { OfficialCloudLoginDevEndpoint } from './OfficialCloudLoginDevEndpoint'
 import { OfficialCloudLoginHeroSection } from './OfficialCloudLoginHeroSection'
+import { guardCloudEndpoint, resolveCloudEndpointDraft } from './official-cloud-endpoint-gate'
+import { resolveCloudCopyKey, resolveCloudNavLabel } from './official-cloud-personal-copy'
 import {
   submitDesktopCloudAuth,
   type DesktopCloudAuthMode,
@@ -56,16 +56,14 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
 
   const [endpointDirty, setEndpointDirty] = useState(false)
   const [effectiveUrl, setEffectiveUrl] = useState(() =>
-    normalizeBaiShouCloudApiBaseUrl(initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL)
+    resolveCloudEndpointDraft(initialApiBaseUrl)
   )
   const [countdown, setCountdown] = useState(0)
   const [sendingCode, setSendingCode] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    setEffectiveUrl(
-      normalizeBaiShouCloudApiBaseUrl(initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL)
-    )
+    setEffectiveUrl(resolveCloudEndpointDraft(initialApiBaseUrl))
   }, [initialApiBaseUrl])
 
   useEffect(() => {
@@ -73,6 +71,9 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
     const timer = window.setTimeout(() => setCountdown((c) => c - 1), 1000)
     return () => window.clearTimeout(timer)
   }, [countdown])
+
+  const ensureEndpointUsable = () =>
+    guardCloudEndpoint(endpointDirty, effectiveUrl, t, toast.showError)
 
   const resetPasswordFields = () => {
     setPassword('')
@@ -100,10 +101,7 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
   }
 
   const executeSendCode = async () => {
-    if (endpointDirty) {
-      toast.showError('服务器地址尚未保存，请先保存节点')
-      return
-    }
+    if (!ensureEndpointUsable()) return
     const trimmedEmail = normalizeBaiShouCloudEmailInput(email)
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       toast.showError(t('official_cloud.toast_enter_valid_email', '请填写有效的邮箱地址'))
@@ -144,10 +142,7 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
   }
 
   const executeSubmit = async () => {
-    if (endpointDirty) {
-      toast.showError('服务器地址尚未保存，请先保存节点')
-      return
-    }
+    if (!ensureEndpointUsable()) return
     const trimmedEmail = normalizeBaiShouCloudEmailInput(email)
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       toast.showError(t('official_cloud.toast_enter_valid_email', '请填写有效的邮箱地址'))
@@ -248,8 +243,14 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
                     </span>
                     <h3 className={loginStyles.authTitle}>
                       {mode === 'register'
-                        ? t('official_cloud.mobile_register_card_title', '注册白守官方云账号')
-                        : t('official_cloud.mobile_login_card_title', '登录白守官方云')}
+                        ? t(
+                            resolveCloudCopyKey('official_cloud.mobile_register_card_title'),
+                            '注册白守官方云账号'
+                          )
+                        : t(
+                            resolveCloudCopyKey('official_cloud.mobile_login_card_title'),
+                            '登录白守官方云'
+                          )}
                     </h3>
                   </div>
                 </div>
@@ -260,7 +261,7 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
                   options={tabOptions}
                   onChange={handleSelectTab}
                   className={styles.authSegmented}
-                  aria-label={t('settings.official_cloud_sync', '官方云同步')}
+                  aria-label={t(resolveCloudNavLabel().key, resolveCloudNavLabel().fallback)}
                 />
               </>
             ) : (

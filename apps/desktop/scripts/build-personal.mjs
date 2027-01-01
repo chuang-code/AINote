@@ -34,6 +34,7 @@ function resolveBuildTag() {
 const buildTag = resolveBuildTag()
 process.env.AINOTE_PERSONAL = '1'
 delete process.env.AINOTE_SANDBOX
+delete process.env.AINOTE_CLOUD_LAB
 process.env.AINOTE_BUILD_TAG = buildTag
 if (!process.env.AINOTE_PACK_OUT) {
   process.env.AINOTE_PACK_OUT = resolve(desktopRoot, 'dist-personal')

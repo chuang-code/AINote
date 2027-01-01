@@ -12,6 +12,7 @@ import {
   type BaiShouCloudSubscriptionStatus,
   type S3SyncConfig
 } from '@baishou/shared'
+import { resolveMobileCloudCopyKey } from './official-cloud-mobile-personal-copy'
 export { pickAndCompressOfficialCloudAvatarDataUrl } from './official-cloud-avatar.util'
 
 export {
@@ -293,7 +294,10 @@ export function resolveMobileMemberBannerDesc(params: {
     params
   if (!sub) {
     return !overviewError && refreshing
-      ? t('official_cloud.member_plaque_syncing_desc', '正在从云端同步最新会员期限与配额明细…')
+      ? t(
+          resolveMobileCloudCopyKey('official_cloud.member_plaque_syncing_desc'),
+          '正在从云端同步最新会员期限与配额明细…'
+        )
       : t(
           'official_cloud.member_plaque_offline_cached_desc',
           '暂时无法连接云端刷新最新配额明细，请检查网络或服务状态后点击右上角「刷新状态」重试。'

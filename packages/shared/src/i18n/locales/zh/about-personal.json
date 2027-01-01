@@ -1,0 +1,21 @@
+{
+  "about": {
+    "personal_build_label": "自用版说明",
+    "personal_build_desc": "本自用版基于白守二次开发，同步目标为你自行部署或指定的服务。"
+  },
+  "privacy": {
+    "personal_storage_title": "1. 本地数据",
+    "personal_storage_desc": "日记、附件与本地索引数据库保存在本机工作区目录中，文件格式开放，可随时复制、导出或迁移。",
+    "personal_network_title": "2. 网络请求",
+    "personal_network_desc": "网络请求取决于你启用的功能与所配置的服务，例如模型接口、同步服务与联网搜索。未填写服务地址时，部分界面会显示内置的默认地址，请在登录或同步前自行确认实际连接目标。",
+    "personal_sync_title": "3. 自建同步",
+    "personal_sync_desc": "同步目标通常由你自行部署或指定（自建服务、S3 兼容存储、WebDAV、Git）。请在连接前确认实际同步地址，并自行保管同步凭据与加密主密码，将存储服务设为私有读写。",
+    "client_policy_modal_title_personal": "自用版客户端数据与隐私说明",
+    "client_policy_link_personal": "《自用版客户端数据与隐私说明》",
+    "client_policy_desc_personal": "点击查看本地数据、网络请求与系统权限说明",
+    "consent_modal_summary_personal": "欢迎使用自用版。本说明介绍本地数据、网络请求与系统权限；实际请求目标取决于你启用的功能与所配置的服务，请在同意前确认连接目标。"
+  },
+  "settings": {
+    "personal_privacy_title": "数据与隐私说明"
+  }
+}

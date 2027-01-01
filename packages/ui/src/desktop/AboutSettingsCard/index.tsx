@@ -60,25 +60,8 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
   }, [heroImageSrc])
 
   // Easter egg - use plain mutable refs
-  const logoTapCount = useRef(0)
-  const logoTapLast = useRef(0)
   const devTapCount = useRef(0)
   const devTapLast = useRef(0)
-
-  const handleLogoTap = () => {
-    const now = Date.now()
-    if (now - logoTapLast.current < 1000) {
-      logoTapCount.current++
-    } else {
-      logoTapCount.current = 1
-    }
-    logoTapLast.current = now
-
-    if (logoTapCount.current >= 5) {
-      logoTapCount.current = 0
-      toast.showSuccess(t('about.love_message', '🌸樱&晓 永远爱着Anson❤️'))
-    }
-  }
 
   const handleDevTap = () => {
     const now = Date.now()
@@ -158,25 +141,22 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
         <button className="about-sub-page-back no-drag" onClick={handleClosePage}>
           <ArrowLeft size={24} />
         </button>
-        <span className="about-sub-page-title">{t('settings.about_baishou', '关于白守')}</span>
+        <span className="about-sub-page-title">
+          {personalBuild
+            ? t('about.ainote_title', '关于 AINote')
+            : t('settings.about_baishou', '关于白守')}
+        </span>
       </div>
       <div className="about-sub-page-content no-drag">
         <section className="about-surface-card">
           <div className="about-hero-image-wrap">
-            <div
-              className="about-hero-tap-layer"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleLogoTap()
-              }}
-            />
             {heroImageSrc ? (
               <img src={heroImageSrc} alt="BaiShou Version" draggable={false} />
             ) : null}
           </div>
           <div className="about-hero-card-body">
             <div className="about-app-name">
-              {t('about.app_name', '白守')}
+              {personalBuild ? 'AINote' : t('about.app_name', '白守')}
               {personalBuild ? (
                 <span className="about-edition-badge">{t('about.personal_edition', '自用版')}</span>
               ) : null}
@@ -187,7 +167,11 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
 
         <section className="about-surface-card">
           <div className="about-flat-section about-flat-section-only">
-            <div className="about-flat-label">{t('about.core_developer_label', '核心开发者')}</div>
+            <div className="about-flat-label">
+              {personalBuild
+                ? t('about.ainote_project', '项目')
+                : t('about.core_developer_label', '核心开发者')}
+            </div>
             <div className="about-flat-developer">
               <div
                 className="about-flat-developer-tap"
@@ -197,9 +181,13 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
                 }}
               />
               <span className="about-license-title">
-                Anson & Kasumiame Sakura & Tenkou Akatsuki
+                {personalBuild
+                  ? t('about.ainote_personal', 'AINote 自用版')
+                  : 'Anson & Kasumiame Sakura & Tenkou Akatsuki'}
               </span>
-              <span className="about-license-subtitle">The Trio</span>
+              <span className="about-license-subtitle">
+                {personalBuild ? t('about.ainote_origin', '基于白守二次开发') : 'The Trio'}
+              </span>
             </div>
           </div>
         </section>
@@ -237,7 +225,23 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
           </div>
         </section>
 
-        <AboutCloudLegalSection />
+        {personalBuild ? (
+          <section className="about-surface-card">
+            <div className="about-flat-section about-flat-section-only">
+              <div className="about-flat-label">
+                {t('about.personal_build_label', '自用版说明')}
+              </div>
+              <p className="about-diagnostic-desc">
+                {t(
+                  'about.personal_build_desc',
+                  '本自用版基于白守二次开发，同步目标为你自行部署或指定的服务。'
+                )}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <AboutCloudLegalSection />
+        )}
 
         <section className="about-surface-card">
           <div className="about-flat-section about-flat-section-only">
@@ -297,6 +301,54 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
     </div>
   )
 
+  const privacyItems = personalBuild
+    ? [
+        {
+          title: t('privacy.personal_storage_title', '1. 本地数据'),
+          desc: t(
+            'privacy.personal_storage_desc',
+            '日记、附件与本地索引数据库保存在本机工作区目录中，文件格式开放，可随时复制、导出或迁移。'
+          )
+        },
+        {
+          title: t('privacy.personal_network_title', '2. 网络请求'),
+          desc: t(
+            'privacy.personal_network_desc',
+            '应用只在你主动配置并使用对应功能时，才向你指定的服务地址发起请求，例如模型接口、同步服务与联网搜索。'
+          )
+        },
+        {
+          title: t('privacy.personal_sync_title', '3. 自建同步'),
+          desc: t(
+            'privacy.personal_sync_desc',
+            '同步目标由你自行部署或指定（自建服务、S3 兼容存储、WebDAV、Git）。请自行保管同步凭据与加密主密码，并将存储服务设为私有读写。'
+          )
+        }
+      ]
+    : [
+        {
+          title: t('privacy.data_ownership', '1. 数据主权'),
+          desc: t(
+            'privacy.data_ownership_desc',
+            '白守始终认为，记忆是灵魂的延伸。你的日记以纯文本 Markdown 及附件形式完整保存在本地工作区（Vault）中，格式开放、永远属于你；本地 SQLite 仅作为影子索引与检索缓存，即使清空也可随时从文件安全重建。除你主动配置的模型服务与云同步目标外，白守绝不收集或上传你的任何数据。'
+          )
+        },
+        {
+          title: t('privacy.local_first', '2. 本地优先'),
+          desc: t(
+            'privacy.local_first_desc',
+            '即便在离线断网环境下，你依然可以丝滑书写日记。所有的 AI 伙伴交互与记忆总结均由你按需主动发起，直连你配置的模型服务商或本地离线大模型。白守不设任何中心化中转服务器，记录与生成内容全部保存在本地，绝不被挪用于模型训练。'
+          )
+        },
+        {
+          title: t('privacy.transparency', '3. 透明与安全'),
+          desc: t(
+            'privacy.transparency_v2_desc',
+            '白守支持多设备双向增量云同步与全量快照备份。你可以选择「白守官方云」（采用客户端本地零知识端到端加密，服务端仅存储密文且永不触碰明文与主密码），或将工作区安全同步至完全掌控的 WebDAV（如 NAS、坚果云）与 S3 兼容对象存储（如 Cloudflare R2、MinIO），桌面端亦支持 Git 版本管理。你也可随时通过 ZIP 一键导出带走全部回忆，实现真正的端到端自主掌控。'
+          )
+        }
+      ]
+
   const renderPrivacyPage = () => (
     <div className={`about-sub-page-overlay ${isClosing ? 'closing' : ''}`}>
       <div className="about-sub-page-appbar drag-region">
@@ -304,43 +356,24 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
           <ArrowLeft size={24} />
         </button>
         <span className="about-sub-page-title">
-          {t('settings.development_philosophy', '开发哲学与无痕承诺')}
+          {personalBuild
+            ? t('settings.personal_privacy_title', '数据与隐私说明')
+            : t('settings.development_philosophy', '开发哲学与无痕承诺')}
         </span>
       </div>
       <div className="about-sub-page-content no-drag">
         <section className="about-surface-card">
           <div className="privacy-section">
-            <div className="privacy-item">
-              <div className="privacy-item-title">{t('privacy.data_ownership', '1. 数据主权')}</div>
-              <div className="privacy-item-desc">
-                {t(
-                  'privacy.data_ownership_desc',
-                  '白守始终认为，记忆是灵魂的延伸。你的日记以纯文本 Markdown 及附件形式完整保存在本地工作区（Vault）中，格式开放、永远属于你；本地 SQLite 仅作为影子索引与检索缓存，即使清空也可随时从文件安全重建。除你主动配置的模型服务与云同步目标外，白守绝不收集或上传你的任何数据。'
-                )}
+            {privacyItems.map((item) => (
+              <div className="privacy-item" key={item.title}>
+                <div className="privacy-item-title">{item.title}</div>
+                <div className="privacy-item-desc">{item.desc}</div>
               </div>
-            </div>
-            <div className="privacy-item">
-              <div className="privacy-item-title">{t('privacy.local_first', '2. 本地优先')}</div>
-              <div className="privacy-item-desc">
-                {t(
-                  'privacy.local_first_desc',
-                  '即便在离线断网环境下，你依然可以丝滑书写日记。所有的 AI 伙伴交互与记忆总结均由你按需主动发起，直连你配置的模型服务商或本地离线大模型。白守不设任何中心化中转服务器，记录与生成内容全部保存在本地，绝不被挪用于模型训练。'
-                )}
-              </div>
-            </div>
-            <div className="privacy-item">
-              <div className="privacy-item-title">{t('privacy.transparency', '3. 透明与安全')}</div>
-              <div className="privacy-item-desc">
-                {t(
-                  'privacy.transparency_v2_desc',
-                  '白守支持多设备双向增量云同步与全量快照备份。你可以选择「白守官方云」（采用客户端本地零知识端到端加密，服务端仅存储密文且永不触碰明文与主密码），或将工作区安全同步至完全掌控的 WebDAV（如 NAS、坚果云）与 S3 兼容对象存储（如 Cloudflare R2、MinIO），桌面端亦支持 Git 版本管理。你也可随时通过 ZIP 一键导出带走全部回忆，实现真正的端到端自主掌控。'
-                )}
-              </div>
-            </div>
+            ))}
           </div>
         </section>
 
-        <AboutCloudLegalSection />
+        {personalBuild ? null : <AboutCloudLegalSection />}
       </div>
     </div>
   )
@@ -374,7 +407,9 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
           </div>
           <div className="settings-list-tile-content">
             <span className="settings-list-tile-title">
-              {t('settings.about_baishou', '关于白守')}
+              {personalBuild
+                ? t('about.ainote_title', '关于 AINote')
+                : t('settings.about_baishou', '关于白守')}
             </span>
           </div>
           <ChevronRight size={18} className="settings-list-tile-trailing" />
@@ -388,35 +423,41 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
           </div>
           <div className="settings-list-tile-content">
             <span className="settings-list-tile-title">
-              {t('settings.development_philosophy', '开发哲学与无痕承诺')}
+              {personalBuild
+                ? t('settings.personal_privacy_title', '数据与隐私说明')
+                : t('settings.development_philosophy', '开发哲学与无痕承诺')}
             </span>
           </div>
           <ChevronRight size={18} className="settings-list-tile-trailing" />
         </button>
 
-        <div className="settings-list-divider" />
+        {!personalBuild && (
+          <>
+            <div className="settings-list-divider" />
 
-        <button
-          type="button"
-          className="settings-list-tile"
-          onClick={() => {
-            void onOpenFeedback?.()
-          }}
-        >
-          <div className="settings-list-tile-leading">
-            <MessageSquare size={20} />
-          </div>
-          <div className="settings-list-tile-content">
-            <span className="settings-list-tile-title">
-              {t('settings.feedback', 'Report an issue')}
-            </span>
-          </div>
-          <ExternalLink
-            size={20}
-            className="settings-list-tile-trailing"
-            style={{ color: 'var(--text-secondary)' }}
-          />
-        </button>
+            <button
+              type="button"
+              className="settings-list-tile"
+              onClick={() => {
+                void onOpenFeedback?.()
+              }}
+            >
+              <div className="settings-list-tile-leading">
+                <MessageSquare size={20} />
+              </div>
+              <div className="settings-list-tile-content">
+                <span className="settings-list-tile-title">
+                  {t('settings.feedback', 'Report an issue')}
+                </span>
+              </div>
+              <ExternalLink
+                size={20}
+                className="settings-list-tile-trailing"
+                style={{ color: 'var(--text-secondary)' }}
+              />
+            </button>
+          </>
+        )}
       </div>
 
       {subPage === 'about' && renderOverlay(renderAboutPage())}

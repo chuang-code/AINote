@@ -210,7 +210,7 @@ export const OfficialCloudVersionsScreen: React.FC = () => {
             <Text style={[styles.caption, { color: colors.textSecondary }]}>
               {t(
                 'official_cloud.err_versions_subscription_locked',
-                '当前云同步会员未开通或已超过 30 天宽限期，暂无法查看云端历史版本；请先开通或续费会员。'
+                '当前账户订阅状态未生效或已超过 30 天宽限期，暂无法查看云端历史版本；请联系服务管理员处理。'
               )}
             </Text>
           </View>

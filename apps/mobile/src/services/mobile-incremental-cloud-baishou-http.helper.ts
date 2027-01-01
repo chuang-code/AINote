@@ -6,6 +6,8 @@ import {
   createBaiShouCloudRequestId,
   isBaiShouCloudTerminalAuthCode,
   normalizeBaiShouCloudApiBaseUrl,
+  PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE,
+  PERSONAL_CLOUD_USER_SCOPE_MISMATCH_MESSAGE,
   shouldRevokeBaiShouCloudAuth
 } from '@baishou/shared'
 import type { IncrementalCloudOpsHost } from './mobile-incremental-cloud-ops.types'
@@ -38,8 +40,28 @@ export async function requestBaiShouSyncApi<T>(
 ): Promise<T> {
   await mobileBaiShouCloudSessionStore.ensureLoaded()
   const session = mobileBaiShouCloudSessionStore.peekCached()
+  const personal =
+    typeof mobileBaiShouCloudSessionStore.isPersonalBuild === 'function' &&
+    mobileBaiShouCloudSessionStore.isPersonalBuild()
+  if (
+    typeof mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked === 'function' &&
+    mobileBaiShouCloudSessionStore.isPersonalEndpointBlocked()
+  ) {
+    throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+  }
+  if (personal) {
+    // 自用版：账号归属只能来自当前会话，配置里残留的旧账号不得与当前自建服务器混用
+    const sessionUserId = (session.user?.id ?? '').trim()
+    const configUserId = (host.config.cloudUserId ?? '').trim()
+    if (sessionUserId && configUserId && configUserId !== sessionUserId) {
+      throw new Error(PERSONAL_CLOUD_USER_SCOPE_MISMATCH_MESSAGE)
+    }
+  }
+  // 自用版：地址只取会话中用户显式保存的那一个，忽略配置里残留的上游或 S3 端点
   const baseUrl = normalizeBaiShouCloudApiBaseUrl(
-    host.config.cloudApiBaseUrl || host.config.endpoint || session.apiBaseUrl
+    personal
+      ? session.apiBaseUrl
+      : host.config.cloudApiBaseUrl || host.config.endpoint || session.apiBaseUrl
   )
   const canEnsureFresh = typeof mobileBaiShouCloudSessionStore.ensureFreshAccessToken === 'function'
   const hasStoreAuth = Boolean(session.user || session.accessToken || session.refreshToken)

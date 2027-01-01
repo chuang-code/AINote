@@ -6,6 +6,7 @@ import { scrollIndicatorStyle, useNativeTheme, useNativeToast } from '@baishou/u
 import { AboutSettingsPrivacyContent } from '@baishou/ui/native'
 import { StackScreenLayout } from '../../components/StackScreenLayout'
 import { getStackScreenChrome } from '../../components/stackScreenChrome'
+import { IS_PERSONAL_BUILD } from '../../constants/app-identity'
 import { sharedTokens } from '@baishou/ui/theme/tokens'
 
 export const PrivacySettingsScreen: React.FC = () => {
@@ -30,7 +31,11 @@ export const PrivacySettingsScreen: React.FC = () => {
 
   return (
     <StackScreenLayout
-      title={t('settings.development_philosophy', '开发哲学与无痕承诺')}
+      title={
+        IS_PERSONAL_BUILD
+          ? t('settings.personal_privacy_title', '数据与隐私说明')
+          : t('settings.development_philosophy', '开发哲学与无痕承诺')
+      }
       {...chrome}
       contentStyle={styles.layoutContent}
     >
@@ -39,7 +44,10 @@ export const PrivacySettingsScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
         indicatorStyle={scrollIndicatorStyle(isDark)}
       >
-        <AboutSettingsPrivacyContent onCopySupportEmail={handleCopySupportEmail} />
+        <AboutSettingsPrivacyContent
+          personalBuild={IS_PERSONAL_BUILD}
+          onCopySupportEmail={handleCopySupportEmail}
+        />
       </ScrollView>
     </StackScreenLayout>
   )

@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import {
-  BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN,
   DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION,
-  parseAgreementMarkdownBlocks
+  parseAgreementMarkdownBlocks,
+  resolveBaiShouCloudUserAgreementMarkdown
 } from '@baishou/shared'
 import { Button, Modal, modalActionsStyle, type useNativeTheme } from '@baishou/ui/native'
 import { AgreementMarkdownBody } from '../../components/AgreementMarkdownBody'
+import { IS_PERSONAL_BUILD } from '../../constants/personal-build-flag'
 import { mobileBaiShouCloudSessionStore } from '../../services/mobile-baishou-cloud-session.store'
 import { useOfficialCloudModalMaxHeight } from './official-cloud-modal-layout.util'
 
@@ -27,24 +28,28 @@ export const OfficialCloudMobileAgreementModal: React.FC<
 > = ({ visible, apiBaseUrl, onClose, onAccept, onVersionLoaded }) => {
   const { t } = useTranslation()
   const modalMaxHeight = useOfficialCloudModalMaxHeight()
-  const [markdown, setMarkdown] = useState(BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN)
+  const [markdown, setMarkdown] = useState(() =>
+    resolveBaiShouCloudUserAgreementMarkdown(IS_PERSONAL_BUILD)
+  )
   const [loadedVersion, setLoadedVersion] = useState(DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION)
 
   useEffect(() => {
     if (!visible) return
     let cancelled = false
-    void mobileBaiShouCloudSessionStore
-      .createApiClient(apiBaseUrl)
-      .getLegalAgreement()
-      .then((doc) => {
-        if (cancelled || !doc) return
-        if (doc.markdown?.trim()) setMarkdown(doc.markdown)
-        if (doc.version?.trim()) {
-          setLoadedVersion(doc.version.trim())
-          onVersionLoaded?.(doc.version.trim())
-        }
-      })
-      .catch(() => {})
+    void (async () => {
+      if (IS_PERSONAL_BUILD && !(await mobileBaiShouCloudSessionStore.isApiBaseUrlExplicit())) {
+        return
+      }
+      const doc = await mobileBaiShouCloudSessionStore
+        .createApiClient(apiBaseUrl)
+        .getLegalAgreement()
+      if (cancelled || !doc) return
+      if (doc.markdown?.trim()) setMarkdown(doc.markdown)
+      if (doc.version?.trim()) {
+        setLoadedVersion(doc.version.trim())
+        onVersionLoaded?.(doc.version.trim())
+      }
+    })().catch(() => {})
     return () => {
       cancelled = true
     }

@@ -13,7 +13,12 @@ import {
   DEFAULT_INCREMENTAL_SYNC_CLOUD_PATH,
   deriveLegacyVaultId,
   logger,
+  normalizeBaiShouCloudApiBaseUrl,
   parseCloudDiaryRelPath,
+  PERSONAL_CLOUD_ADDRESS_MISMATCH_MESSAGE,
+  PERSONAL_CLOUD_DEK_SCOPE_MISMATCH_MESSAGE,
+  PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE,
+  PERSONAL_CLOUD_USER_SCOPE_MISMATCH_MESSAGE,
   resolveSyncDeviceId,
   migrateLegacyIncrementalSyncConfig,
   shouldRevokeBaiShouCloudAuth,
@@ -90,6 +95,17 @@ async function resolveSyncConfigFile(): Promise<string | null> {
   return fs.existsSync(configPath) ? configPath : null
 }
 
+/** 读取磁盘上未经水合的同步配置，用于在拒绝初始化时仍能向界面回显用户已保存的设置。 */
+export async function readPersistedSyncConfigFromDisk(): Promise<Partial<S3SyncConfig> | null> {
+  try {
+    const configPath = await resolveSyncConfigFile()
+    if (!configPath) return null
+    return JSON.parse(await fs.promises.readFile(configPath, 'utf8')) as Partial<S3SyncConfig>
+  } catch {
+    return null
+  }
+}
+
 export async function ensureSyncServicesInitialized(): Promise<void> {
   if (syncService) return
 
@@ -147,18 +163,59 @@ function createConfiguredSyncClient(
 ): IncrementalS3Client | IncrementalWebDavClient | IncrementalBaiShouCloudClient {
   if (config.target === 'baishou-cloud') {
     const sessionData = baishouCloudSessionStore.getData()
-    const baseUrl = config.cloudApiBaseUrl || config.endpoint || sessionData.apiBaseUrl || ''
+    const store = baishouCloudSessionStore as unknown as {
+      isPersonalBuild?: () => boolean
+      isPersonalEndpointBlocked?: () => boolean
+    }
+    const personal = store.isPersonalBuild?.() === true
+    if (personal && store.isPersonalEndpointBlocked?.() === true) {
+      throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+    }
+    if (personal) {
+      // 自用版：本地基线与存储标识按磁盘配置里的地址解析，残留的旧地址与当前会话不一致时必须拒绝，
+      // 否则会把旧目标的基线套用到当前自建服务器上
+      const diskUrl = (config.cloudApiBaseUrl || config.endpoint || '').trim()
+      const sessionUrl = (sessionData.apiBaseUrl || '').trim()
+      if (
+        diskUrl &&
+        (!sessionUrl ||
+          normalizeBaiShouCloudApiBaseUrl(diskUrl) !== normalizeBaiShouCloudApiBaseUrl(sessionUrl))
+      ) {
+        throw new Error(PERSONAL_CLOUD_ADDRESS_MISMATCH_MESSAGE)
+      }
+    }
+    // 自用版：仅使用会话中用户显式保存的地址，忽略配置里残留的默认上游
+    const baseUrl = personal
+      ? sessionData.apiBaseUrl
+      : config.cloudApiBaseUrl || config.endpoint || sessionData.apiBaseUrl || ''
     const hasSessionAuth = Boolean(
       sessionData.user || sessionData.accessToken || sessionData.refreshToken
     )
     const accessToken = hasSessionAuth ? sessionData.accessToken : ''
-    const dekHex = hasSessionAuth
-      ? baishouCloudSessionStore.getDekHex() ||
-        config.cloudDekHex ||
-        volatileCloudCredentials.cloudDekHex ||
-        config.secretKey ||
-        ''
-      : ''
+    let dekHex = ''
+    if (personal) {
+      // 自用版：密钥与账号归属只能来自当前会话，绝不采用配置或易失凭据里的旧作用域密钥
+      const sessionDek = hasSessionAuth ? baishouCloudSessionStore.getDekHex() : ''
+      const foreignDek =
+        config.cloudDekHex || volatileCloudCredentials.cloudDekHex || config.secretKey || ''
+      if (!/^[0-9a-f]{64}$/i.test(sessionDek) && foreignDek.trim()) {
+        throw new Error(PERSONAL_CLOUD_DEK_SCOPE_MISMATCH_MESSAGE)
+      }
+      const sessionUserId = (sessionData.user?.id ?? '').trim()
+      const configUserId = (config.cloudUserId ?? '').trim()
+      if (sessionUserId && configUserId && configUserId !== sessionUserId) {
+        throw new Error(PERSONAL_CLOUD_USER_SCOPE_MISMATCH_MESSAGE)
+      }
+      dekHex = sessionDek
+    } else {
+      dekHex = hasSessionAuth
+        ? baishouCloudSessionStore.getDekHex() ||
+          config.cloudDekHex ||
+          volatileCloudCredentials.cloudDekHex ||
+          config.secretKey ||
+          ''
+        : ''
+    }
     const deviceMeta = baishouCloudSessionStore.getDeviceMetadata()
 
     // 官方云在服务端按 userId 强隔离，强制 basePath = ''；若 sessionStore 已无登录态，严禁回退残留 fallbackAccessToken
@@ -296,14 +353,21 @@ const createDesktopDiaryAfterSyncWriteHook = (
 export async function createSyncService(config: S3SyncConfig): Promise<IIncrementalSyncService> {
   if (process.env.AINOTE_CLOUD_LAB === '1' && config.target !== 'baishou-cloud')
     throw new Error('此测试版仅支持官方云同步')
-  if (config.cloudAccessToken !== undefined) {
-    volatileCloudCredentials.cloudAccessToken = config.cloudAccessToken
-  }
-  if (config.cloudRefreshToken !== undefined) {
-    volatileCloudCredentials.cloudRefreshToken = config.cloudRefreshToken
-  }
-  if (config.cloudDekHex !== undefined) {
-    volatileCloudCredentials.cloudDekHex = config.cloudDekHex
+  const personalBuild =
+    (
+      baishouCloudSessionStore as unknown as { isPersonalBuild?: () => boolean }
+    ).isPersonalBuild?.() === true
+  if (!personalBuild) {
+    // 自用版：凭据与密钥只能来自当前会话，不把渲染层/配置里的值注入易失凭据（核心会优先采用它们做密钥投影）
+    if (config.cloudAccessToken !== undefined) {
+      volatileCloudCredentials.cloudAccessToken = config.cloudAccessToken
+    }
+    if (config.cloudRefreshToken !== undefined) {
+      volatileCloudCredentials.cloudRefreshToken = config.cloudRefreshToken
+    }
+    if (config.cloudDekHex !== undefined) {
+      volatileCloudCredentials.cloudDekHex = config.cloudDekHex
+    }
   }
 
   const syncRoot = await pathService.getRootDirectory()

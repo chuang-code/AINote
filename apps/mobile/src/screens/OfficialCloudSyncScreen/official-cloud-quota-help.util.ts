@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import {
   resolveBaiShouCloudDownloadQuotaState,
   resolveIndependentAddonLifecycleKind,
+  shouldShowBaiShouCloudDownloadQuota,
   type BaiShouCloudPlanSpecDto,
   type BaiShouCloudPlanTier,
   type BaiShouCloudSubscriptionDto
@@ -77,7 +78,7 @@ export function buildDownloadQuotaHelpBreakdown(params: {
       addonTone = 'paused'
       addonLine = t(
         'official_cloud.quota_download_addon_frozen_paused',
-        '独立流量加油包：已随只读宽限期结束暂停使用（{{addonExpiresAt}} 前续费会员可恢复剩余 {{remaining}}）',
+        '独立流量加油包：已随只读宽限期结束暂停使用（账面有效期至 {{addonExpiresAt}}，剩余 {{remaining}}；请联系服务管理员处理）',
         {
           addonExpiresAt: formattedAddonExpiresAt,
           remaining: formatOfficialCloudBytes(quotaState.addonRemainingBytes)
@@ -89,7 +90,7 @@ export function buildDownloadQuotaHelpBreakdown(params: {
       addonTone = 'warning'
       addonLine = t(
         'official_cloud.quota_download_addon_readonly_detail',
-        '独立流量加油包：已用 {{used}} / {{total}}（剩余 {{remaining}}；当前可下载至 {{readonlyDeadline}}，加油包账面有效期至 {{addonExpiresAt}}，续费会员可继续使用）',
+        '独立流量加油包：已用 {{used}} / {{total}}（剩余 {{remaining}}；当前可下载至 {{readonlyDeadline}}，加油包账面有效期至 {{addonExpiresAt}}）',
         {
           used: formatOfficialCloudBytes(quotaState.addonUsedBytes),
           total: formatOfficialCloudBytes(quotaState.addonQuotaBytes),
@@ -100,7 +101,7 @@ export function buildDownloadQuotaHelpBreakdown(params: {
       )
       inlineAddonRiskNote = t(
         'official_cloud.quota_download_addon_readonly_inline',
-        '加油包当前可下载至 {{readonlyDeadline}}（账面有效期至 {{addonExpiresAt}}，续费会员可继续使用）',
+        '加油包当前可下载至 {{readonlyDeadline}}（账面有效期至 {{addonExpiresAt}}）',
         {
           readonlyDeadline: formattedReadonlyDeadline,
           addonExpiresAt: formattedAddonExpiresAt
@@ -131,10 +132,7 @@ export function buildDownloadQuotaHelpBreakdown(params: {
       }
     )
   } else {
-    addonLine = t(
-      'official_cloud.quota_download_addon_none',
-      '流量加油包：当前未叠加加油包（可在订阅方案页按需加购）'
-    )
+    addonLine = t('official_cloud.quota_download_addon_none', '流量加油包：当前未叠加加油包')
   }
 
   const ruleHint = t(
@@ -152,6 +150,48 @@ export function buildDownloadQuotaHelpBreakdown(params: {
     inlineAddonRiskNote,
     ruleHint
   }
+}
+
+export interface MobileAccountQuotaRow {
+  id: 'storage' | 'download' | 'history'
+  label: string
+  used: number
+  max: number
+}
+
+/**
+ * 按服务端实际下发的字段构建账户配额行；未下发月度下载流量（如自建服务）时不展示下载流量行。
+ */
+export function buildMobileAccountQuotaRows(params: {
+  sub: BaiShouCloudSubscriptionDto | null | undefined
+  plans: readonly BaiShouCloudPlanSpecDto[]
+  activeTier: BaiShouCloudPlanTier | null
+  t: TFunction
+}): MobileAccountQuotaRow[] {
+  const { sub, plans, activeTier, t } = params
+  const rows: MobileAccountQuotaRow[] = [
+    {
+      id: 'storage',
+      label: t('official_cloud.quota_primary_clean_label', '云端加密存储空间'),
+      used: sub?.storageUsedBytes ?? 0,
+      max: sub?.storageQuotaBytes ?? 0
+    },
+    {
+      id: 'history',
+      label: t('official_cloud.quota_history_plain_label', '历史版本空间'),
+      used: sub?.historyUsedBytes ?? 0,
+      max: sub?.historyQuotaBytes ?? 0
+    }
+  ]
+  if (shouldShowBaiShouCloudDownloadQuota(sub, plans, activeTier)) {
+    rows.splice(1, 0, {
+      id: 'download',
+      label: t('official_cloud.quota_download_label', '当月下载流量'),
+      used: sub?.monthlyDownloadUsedBytes ?? 0,
+      max: sub?.monthlyDownloadQuotaBytes ?? 0
+    })
+  }
+  return rows
 }
 
 export function resolveCyclePriceUnitLabel(cycle: BillingCycleTab, t: TFunction): string {

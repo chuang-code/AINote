@@ -289,6 +289,6 @@ describe('OfficialCloudSyncScreen Round 5 (#4, #6, #8, #17)', () => {
 
     // Full agreement modal keeps detailed legal title & markdown body
     expect(modalSrc).toContain('白守云同步用户服务协议与隐私保护声明')
-    expect(modalSrc).toContain('BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN')
+    expect(modalSrc).toContain('resolveBaiShouCloudUserAgreementMarkdown')
   })
 })

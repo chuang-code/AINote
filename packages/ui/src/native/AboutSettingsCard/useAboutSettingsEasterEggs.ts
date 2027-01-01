@@ -9,25 +9,10 @@ export interface AboutSettingsEasterEggOptions {
 export function useAboutSettingsEasterEggs(options: AboutSettingsEasterEggOptions = {}) {
   const { t } = useTranslation()
   const toast = useNativeToast()
-  const logoTapCount = useRef(0)
-  const logoTapLast = useRef(0)
   const devTapCount = useRef(0)
   const devTapLast = useRef(0)
 
-  const handleLogoTap = () => {
-    const now = Date.now()
-    if (now - logoTapLast.current < 1000) {
-      logoTapCount.current++
-    } else {
-      logoTapCount.current = 1
-    }
-    logoTapLast.current = now
-
-    if (logoTapCount.current >= 5) {
-      logoTapCount.current = 0
-      toast.showSuccess(t('about.love_message', '🌸樱&晓 永远爱着Anson❤️'))
-    }
-  }
+  const handleLogoTap = () => {}
 
   const handleDevTap = () => {
     const now = Date.now()

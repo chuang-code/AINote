@@ -182,6 +182,6 @@ describe('OfficialCloudSyncScreen contract & status regressions', () => {
       'utf8'
     )
     expect(accountCardSrc).toContain("sub.status !== 'expired_purged'")
-    expect(accountCardSrc).toContain('resolveMobileMemberBannerTitle')
+    expect(accountCardSrc).not.toContain('resolveMobileMemberBannerTitle')
   })
 })

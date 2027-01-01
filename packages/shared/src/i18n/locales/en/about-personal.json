@@ -1,0 +1,21 @@
+{
+  "about": {
+    "personal_build_label": "Personal Edition",
+    "personal_build_desc": "This personal edition is derived from BaiShou and is intended to sync with services you deploy or specify yourself."
+  },
+  "privacy": {
+    "personal_storage_title": "1. Local data",
+    "personal_storage_desc": "Diaries, attachments and the local index database are stored in the workspace folder on this device. The file formats are open, so you can copy, export or move them at any time.",
+    "personal_network_title": "2. Network requests",
+    "personal_network_desc": "Network requests depend on the features you enable and the services you configure, such as model APIs, sync services and web search. When no service address is set, some screens show a built-in default address, so confirm the actual connection target before logging in or syncing.",
+    "personal_sync_title": "3. Self-hosted sync",
+    "personal_sync_desc": "Sync targets are usually deployed or specified by you (self-hosted service, S3-compatible storage, WebDAV, Git). Confirm the actual sync address before connecting, keep your sync credentials and encryption master password safe, and set the storage service to private read/write.",
+    "client_policy_modal_title_personal": "Personal Edition Data & Privacy Notes",
+    "client_policy_link_personal": "\"Personal Edition Data & Privacy Notes\"",
+    "client_policy_desc_personal": "Read about local data, network requests and system permissions",
+    "consent_modal_summary_personal": "Welcome to the personal edition. These notes cover local data, network requests and system permissions; the actual request targets depend on the features you enable and the services you configure, so confirm the connection target before accepting."
+  },
+  "settings": {
+    "personal_privacy_title": "Data & Privacy"
+  }
+}

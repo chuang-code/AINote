@@ -1,5 +1,5 @@
-import { OfficialCloudPlansScreen } from '@/src/screens/OfficialCloudSyncScreen/OfficialCloudPlansScreen'
+import { Redirect } from 'expo-router'
 
 export default function OfficialCloudPlansRoute() {
-  return <OfficialCloudPlansScreen />
+  return <Redirect href="/settings/official-cloud" />
 }

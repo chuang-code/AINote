@@ -89,10 +89,9 @@ describe('Official Cloud Sync Round 4 UX, Visual Iron Law & Seamless Auto-Sync',
     const pageSrc = fs.readFileSync(path.join(__dirname, 'OfficialCloudSyncPage.tsx'), 'utf8')
     const headerIdx = pageSrc.indexOf('<OfficialCloudAccountHeader')
     const controlIdx = pageSrc.indexOf('<OfficialCloudSyncControlSection')
-    const plansIdx = pageSrc.indexOf('<OfficialCloudPlansSection')
     expect(headerIdx).toBeGreaterThan(0)
     expect(controlIdx).toBeGreaterThan(headerIdx)
-    expect(plansIdx).toBeGreaterThan(controlIdx)
+    expect(pageSrc).not.toContain('<OfficialCloudPlansSection')
 
     const loginSrc = fs.readFileSync(path.join(__dirname, 'OfficialCloudLoginView.tsx'), 'utf8')
     expect(loginSrc).toContain('<OfficialCloudLoginDevEndpoint')
@@ -105,7 +104,7 @@ describe('Official Cloud Sync Round 4 UX, Visual Iron Law & Seamless Auto-Sync',
     expect(headerSrc).not.toContain('account_device_id')
     expect(headerSrc).not.toContain('useUserProfileStore')
     expect(headerSrc).toContain('updateProfile')
-    expect(headerSrc).toContain('memberPlaque')
+    expect(headerSrc).not.toContain('memberPlaque')
 
     const keyModalSrc = fs.readFileSync(path.join(__dirname, 'OfficialCloudKeyModal.tsx'), 'utf8')
     expect(keyModalSrc).toContain('showMasterPwd')

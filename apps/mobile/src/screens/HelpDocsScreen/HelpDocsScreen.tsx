@@ -13,6 +13,7 @@ import {
 import { Button, ShimmerLoadingText, useNativeTheme } from '@baishou/ui/native'
 import { StackScreenLayout } from '../../components/StackScreenLayout'
 import { getStackScreenChrome } from '../../components/stackScreenChrome'
+import { IS_PERSONAL_BUILD } from '../../constants/personal-build-flag'
 import { sharedTokens } from '@baishou/ui/theme/tokens'
 
 const HIDE_DOCS_WEB_HEADER_JS = `
@@ -82,6 +83,26 @@ export function HelpDocsScreen() {
   const [failed, setFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const webViewRef = useRef<WebView>(null)
+
+  if (IS_PERSONAL_BUILD) {
+    return (
+      <StackScreenLayout
+        title={t('settings.help_docs', '帮助文档')}
+        {...chrome}
+        onBack={() => router.back()}
+        contentStyle={{ flex: 1 }}
+      >
+        <View style={styles.center}>
+          <Text style={{ color: colors.textSecondary }}>
+            {t(
+              'settings.help_docs_personal_note',
+              '自用版不内置在线教程，请参考你自建服务的说明文档。'
+            )}
+          </Text>
+        </View>
+      </StackScreenLayout>
+    )
+  }
 
   return (
     <StackScreenLayout

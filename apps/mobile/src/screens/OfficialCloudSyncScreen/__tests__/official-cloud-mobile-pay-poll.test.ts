@@ -102,7 +102,7 @@ describe('Mobile Official Cloud Background Order Poller, Global Celebration & Al
     vi.useRealTimers()
   })
 
-  it('right-aligns the celebration confirm button in OfficialCloudMobileCelebrationModal and mounts global host in root _layout.tsx', () => {
+  it('right-aligns the celebration confirm button in OfficialCloudMobileCelebrationModal and keeps the payment celebration host out of root _layout.tsx', () => {
     const celebrateSrc = readFileSync(
       join(screenDir, 'OfficialCloudMobileCelebrationModal.tsx'),
       'utf8'
@@ -113,7 +113,7 @@ describe('Mobile Official Cloud Background Order Poller, Global Celebration & Al
     expect(celebrateSrc).not.toContain('style={styles.confirmBtn}')
 
     const rootLayoutSrc = readFileSync(join(mobileRootDir, 'app', '_layout.tsx'), 'utf8')
-    expect(rootLayoutSrc).toContain('<OfficialCloudMobileGlobalCelebrationHost />')
+    expect(rootLayoutSrc).not.toContain('OfficialCloudMobileGlobalCelebrationHost')
   })
 
   it('continues polling after checkout modal closes, settles once per outTradeNo, updates quota expiry, and coordinates celebration mutex', async () => {

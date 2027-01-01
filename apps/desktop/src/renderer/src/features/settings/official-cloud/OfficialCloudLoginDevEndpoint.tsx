@@ -5,10 +5,11 @@ import {
   DEFAULT_BAISHOU_CLOUD_API_URL,
   LOCAL_DEV_BAISHOU_CLOUD_API_URL,
   validateCloudEndpoint,
-  normalizeBaiShouCloudApiBaseUrl,
   normalizeBaiShouCloudClientErrorMessage
 } from '@baishou/shared'
 import { Button, Input, useToast } from '@baishou/ui'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
+import { resolveCloudEndpointDraft } from './official-cloud-endpoint-gate'
 import loginStyles from './OfficialCloudLogin.module.css'
 import styles from './OfficialCloudSync.module.css'
 
@@ -26,15 +27,13 @@ export const OfficialCloudLoginDevEndpoint: React.FC<OfficialCloudLoginDevEndpoi
   const { t } = useTranslation()
   const toast = useToast()
   const [showEndpoint, setShowEndpoint] = useState(false)
-  const [savedUrl, setSavedUrl] = useState(initialApiBaseUrl)
-  const [endpointDraft, setEndpointDraft] = useState(
-    initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
+  const [savedUrl, setSavedUrl] = useState(() => resolveCloudEndpointDraft(initialApiBaseUrl))
+  const [endpointDraft, setEndpointDraft] = useState(() =>
+    resolveCloudEndpointDraft(initialApiBaseUrl)
   )
 
   useEffect(() => {
-    const normalized = normalizeBaiShouCloudApiBaseUrl(
-      initialApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
-    )
+    const normalized = resolveCloudEndpointDraft(initialApiBaseUrl)
     setSavedUrl(normalized)
     setEndpointDraft(normalized)
     onEndpointChange(normalized)
@@ -48,7 +47,9 @@ export const OfficialCloudLoginDevEndpoint: React.FC<OfficialCloudLoginDevEndpoi
 
   const handleSaveEndpoint = async (nextUrlRaw?: string) => {
     try {
-      if (!(nextUrlRaw ?? endpointDraft).trim()) throw new Error('请填写服务器地址')
+      if (!(nextUrlRaw ?? endpointDraft).trim()) {
+        throw new Error(t('official_cloud.endpoint_required_error', '请填写服务器地址'))
+      }
       const normalized = validateCloudEndpoint(nextUrlRaw ?? endpointDraft)
       await window.api.baishouCloud.setApiBaseUrl(normalized)
       setSavedUrl(normalized)
@@ -77,7 +78,9 @@ export const OfficialCloudLoginDevEndpoint: React.FC<OfficialCloudLoginDevEndpoi
         />
         {t('official_cloud.advanced_endpoint_toggle', '高级连接设置（服务器地址）')}
       </button>
-      <div className={styles.metaText}>当前节点 {effectiveUrl}</div>
+      <div className={styles.metaText}>
+        {effectiveUrl || t('official_cloud.endpoint_unset', '尚未设置服务器地址')}
+      </div>
 
       <div
         className={`${loginStyles.endpointDrawer}${showEndpoint ? ` ${loginStyles.endpointDrawerOpen}` : ''}`}
@@ -86,7 +89,10 @@ export const OfficialCloudLoginDevEndpoint: React.FC<OfficialCloudLoginDevEndpoi
         <div className={loginStyles.endpointDrawerInner}>
           <div className={loginStyles.endpointBox}>
             <div className={styles.metaText}>
-              仅使用可信的 HTTPS 地址或本机地址。保存后再登录自建账号。
+              {t(
+                'official_cloud.endpoint_self_hosted_hint',
+                '仅使用可信的 HTTPS 地址或本机地址。保存后再登录自建账号。'
+              )}
             </div>
             <div className={styles.inlineRow}>
               <div className={styles.flex1}>
@@ -96,7 +102,7 @@ export const OfficialCloudLoginDevEndpoint: React.FC<OfficialCloudLoginDevEndpoi
                   onChange={(e) => {
                     setEndpointDraft(e.target.value)
                   }}
-                  placeholder={DEFAULT_BAISHOU_CLOUD_API_URL}
+                  placeholder={IS_PERSONAL_BUILD ? '' : DEFAULT_BAISHOU_CLOUD_API_URL}
                 />
               </div>
               <Button
@@ -109,14 +115,16 @@ export const OfficialCloudLoginDevEndpoint: React.FC<OfficialCloudLoginDevEndpoi
               </Button>
             </div>
             <div className={`${styles.actionRow} ${loginStyles.endpointActions}`}>
-              <Button
-                type="button"
-                variant="outlined"
-                size="small"
-                onClick={() => void handleSaveEndpoint(DEFAULT_BAISHOU_CLOUD_API_URL)}
-              >
-                {t('official_cloud.endpoint_official', '官方节点')}
-              </Button>
+              {IS_PERSONAL_BUILD ? null : (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="small"
+                  onClick={() => void handleSaveEndpoint(DEFAULT_BAISHOU_CLOUD_API_URL)}
+                >
+                  {t('official_cloud.endpoint_official', '官方节点')}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outlined"

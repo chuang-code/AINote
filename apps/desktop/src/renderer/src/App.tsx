@@ -10,7 +10,6 @@ import {
 import { useToast } from '@baishou/ui/desktop/Toast/useToast'
 import { useDialog, DialogProvider } from '@baishou/ui'
 import { DesktopBirthdayCelebrationHost } from './components/BirthdayCelebrationModal/DesktopBirthdayCelebrationHost'
-import { DesktopOfficialCloudCelebrationHost } from './features/settings/official-cloud/DesktopOfficialCloudCelebrationHost'
 import { ToastProvider } from '@baishou/ui/desktop/Toast/Toast'
 import { GlobalInputContextMenu } from '@baishou/ui/desktop/ContextMenu'
 import { RestoreBlockingOverlay } from '@baishou/ui/desktop/RestoreBlockingOverlay'
@@ -272,7 +271,6 @@ const AppRoutes = () => {
             remountKey={settingsOverlayEpoch}
           />
           <DesktopBirthdayCelebrationHost />
-          <DesktopOfficialCloudCelebrationHost />
         </>
       ) : null}
     </DesktopSettingsOverlayContext.Provider>

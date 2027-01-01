@@ -3,6 +3,7 @@ const original = require('./app.json').expo
 const versionManifest = require('./src/version.json')
 const sandbox = process.env.EXPO_PUBLIC_AINOTE_SANDBOX === '1'
 const personal = !sandbox && process.env.AINOTE_PERSONAL_BUILD === '1'
+const isolatedTest = personal && process.env.AINOTE_ISOLATED_TEST === '1'
 
 const PERSONAL = {
   package: 'com.ainote.personal',
@@ -35,14 +36,14 @@ function withoutExternalStorage(android) {
 function withPersonalIdentity(config) {
   return {
     ...config,
-    name: '白守',
-    scheme: PERSONAL.scheme,
+    name: isolatedTest ? 'AINote 清理测试版' : '白守',
+    scheme: isolatedTest ? 'ainote-cleanup-test' : PERSONAL.scheme,
     icon: PERSONAL.icon,
     // 版本唯一来源：src/version.json（与 scripts/sync-app-version.mjs 一致）
     version: versionManifest.version,
     android: {
       ...withoutExternalStorage(config.android),
-      package: PERSONAL.package,
+      package: isolatedTest ? 'com.ainote.cleanup.test' : PERSONAL.package,
       versionCode: versionManifest.versionCode,
       adaptiveIcon: {
         foregroundImage: PERSONAL.adaptiveForeground,

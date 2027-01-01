@@ -5,6 +5,7 @@ import {
 } from '@baishou/shared'
 import { mobileBaiShouCloudSessionStore } from '../../services/mobile-baishou-cloud-session.store'
 import { finishMobileCloudAuthSession } from './official-cloud-mobile.utils'
+import { resolveMobileCloudCopyKey } from './official-cloud-mobile-personal-copy'
 
 export type MobileCloudLoginTabMode = 'password' | 'code' | 'register'
 export type MobileCloudAuthMode = MobileCloudLoginTabMode | 'reset'
@@ -63,6 +64,7 @@ export async function submitMobileCloudAuth(
   }
 
   try {
+    await mobileBaiShouCloudSessionStore.assertPersonalEndpointConfirmed()
     await mobileBaiShouCloudSessionStore.setApiBaseUrl(apiBaseUrl, { forceSwitch: true })
     const client = mobileBaiShouCloudSessionStore.createApiClient(apiBaseUrl)
     const device = mobileBaiShouCloudSessionStore.getDeviceMetadata()
@@ -77,7 +79,10 @@ export async function submitMobileCloudAuth(
       return {
         ok: true,
         session,
-        successMessage: t('official_cloud.toast_login_success', '已登录白守官方云')
+        successMessage: t(
+          resolveMobileCloudCopyKey('official_cloud.toast_login_success'),
+          '已登录白守官方云'
+        )
       }
     }
 
@@ -91,7 +96,10 @@ export async function submitMobileCloudAuth(
       return {
         ok: true,
         session,
-        successMessage: t('official_cloud.toast_login_success', '已登录白守官方云')
+        successMessage: t(
+          resolveMobileCloudCopyKey('official_cloud.toast_login_success'),
+          '已登录白守官方云'
+        )
       }
     }
 

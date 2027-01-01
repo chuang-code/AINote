@@ -84,7 +84,11 @@ export const AboutSettingsScreen: React.FC = () => {
 
   return (
     <StackScreenLayout
-      title={t('settings.about_baishou', '关于白守')}
+      title={
+        IS_PERSONAL_BUILD
+          ? t('about.ainote_title', '关于 AINote')
+          : t('settings.about_baishou', '关于白守')
+      }
       {...chrome}
       contentStyle={styles.layoutContent}
     >
@@ -95,6 +99,7 @@ export const AboutSettingsScreen: React.FC = () => {
       >
         <AboutSettingsAboutContent
           version={formatAppVersion(version)}
+          personalBuild={IS_PERSONAL_BUILD}
           editionLabel={IS_PERSONAL_BUILD ? t('about.personal_edition', '自用版') : undefined}
           heroImageSrc={HERO_IMAGE}
           onOpenGithubHost={() => void WebBrowser.openBrowserAsync(GITHUB_REPO_URL)}

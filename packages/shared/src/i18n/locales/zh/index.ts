@@ -3,6 +3,7 @@
  * 新增或删除片段时，四种语言的 index.ts 要同步登记（locales 一致性测试会检查）。
  */
 import { mergeCatalogs } from '../merge-catalogs'
+import aboutPersonal from './about-personal.json'
 import agent from './agent.json'
 import agentChat from './agent-chat.json'
 import agentTools from './agent-tools.json'
@@ -27,6 +28,7 @@ import summary from './summary.json'
 import versionControl from './version-control.json'
 
 export default mergeCatalogs(
+  aboutPersonal,
   agent,
   agentChat,
   agentTools,

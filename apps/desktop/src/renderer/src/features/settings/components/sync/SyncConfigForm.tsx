@@ -10,6 +10,7 @@ import {
   type S3SyncConfig
 } from '@baishou/shared'
 import { Button, Switch, useDialog, useToast, settingsTypography } from '@baishou/ui'
+import { IS_PERSONAL_BUILD } from '../../../../lib/personal-build'
 import { S3AutoSettings } from './S3AutoSettings'
 import { SyncSafetyOptions } from './SyncSafetyOptions'
 import { S3SyncForm } from './S3SyncForm'
@@ -59,7 +60,7 @@ export const SyncConfigForm: React.FC<SyncConfigFormProps> = ({
   const [config, setConfig] = useState<SelfHostedSyncFormState>({
     enabled: false,
     target: 's3',
-    cloudApiBaseUrl: DEFAULT_BAISHOU_CLOUD_API_URL,
+    cloudApiBaseUrl: IS_PERSONAL_BUILD ? '' : DEFAULT_BAISHOU_CLOUD_API_URL,
     endpoint: '',
     region: '',
     bucket: '',
@@ -124,7 +125,8 @@ export const SyncConfigForm: React.FC<SyncConfigFormProps> = ({
         setConfig({
           enabled: cfg.target !== 'baishou-cloud' && cfg.enabled === true,
           target: selfHostedTarget,
-          cloudApiBaseUrl: cfg.cloudApiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL,
+          cloudApiBaseUrl:
+            cfg.cloudApiBaseUrl || (IS_PERSONAL_BUILD ? '' : DEFAULT_BAISHOU_CLOUD_API_URL),
           endpoint: cfg.endpoint || '',
           region: cfg.region || '',
           bucket: cfg.bucket || '',
@@ -341,45 +343,46 @@ export const SyncConfigForm: React.FC<SyncConfigFormProps> = ({
 
   return (
     <div>
-      {isOfficialCloudActive ? (
-        <div className={styles.officialCloudBanner}>
-          <div className={styles.officialCloudBannerText}>
-            <span className={styles.officialCloudBannerTitle}>
-              <Cloud size={14} />
-              {t('official_cloud.self_hosted_cloud_active_title', '当前正在使用「官方云同步」')}
-            </span>
-            <span className={styles.officialCloudBannerDesc}>
-              {t(
-                'official_cloud.self_hosted_cloud_active_desc',
-                '你的工作区目前由白守官方云提供端到端加密同步。若在此处保存并启用自建 S3 / WebDAV，将自动停用官方云同步。'
-              )}
-            </span>
+      {!IS_PERSONAL_BUILD &&
+        (isOfficialCloudActive ? (
+          <div className={styles.officialCloudBanner}>
+            <div className={styles.officialCloudBannerText}>
+              <span className={styles.officialCloudBannerTitle}>
+                <Cloud size={14} />
+                {t('official_cloud.self_hosted_cloud_active_title', '当前正在使用「官方云同步」')}
+              </span>
+              <span className={styles.officialCloudBannerDesc}>
+                {t(
+                  'official_cloud.self_hosted_cloud_active_desc',
+                  '你的工作区目前由白守官方云提供端到端加密同步。若在此处保存并启用自建 S3 / WebDAV，将自动停用官方云同步。'
+                )}
+              </span>
+            </div>
+            <Button type="button" variant="outlined" size="small" onClick={jumpToOfficialCloud}>
+              {t('official_cloud.self_hosted_jump_official_btn', '前往「官方云同步」')}
+            </Button>
           </div>
-          <Button type="button" variant="outlined" size="small" onClick={jumpToOfficialCloud}>
-            {t('official_cloud.self_hosted_jump_official_btn', '前往「官方云同步」')}
-          </Button>
-        </div>
-      ) : (
-        <div className={styles.officialCloudSubtleBar}>
-          <span className={styles.officialCloudSubtleText}>
-            <Cloud size={14} className={styles.officialCloudSubtleIcon} />
-            <span>
-              {t(
-                'official_cloud.self_hosted_subtle_switch_hint',
-                '也可使用白守官方端到端加密云同步（免自建服务器，自带 30 天版本控制）'
-              )}
+        ) : (
+          <div className={styles.officialCloudSubtleBar}>
+            <span className={styles.officialCloudSubtleText}>
+              <Cloud size={14} className={styles.officialCloudSubtleIcon} />
+              <span>
+                {t(
+                  'official_cloud.self_hosted_subtle_switch_hint',
+                  '也可使用白守官方端到端加密云同步（免自建服务器，自带 30 天版本控制）'
+                )}
+              </span>
             </span>
-          </span>
-          <button
-            type="button"
-            className={styles.officialCloudSubtleLink}
-            onClick={jumpToOfficialCloud}
-          >
-            <span>{t('official_cloud.self_hosted_subtle_switch_action', '前往官方云同步')}</span>
-            <ArrowRight size={13} />
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              className={styles.officialCloudSubtleLink}
+              onClick={jumpToOfficialCloud}
+            >
+              <span>{t('official_cloud.self_hosted_subtle_switch_action', '前往官方云同步')}</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+        ))}
 
       <div
         style={{

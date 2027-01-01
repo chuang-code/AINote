@@ -27,9 +27,11 @@ const require = createRequire(import.meta.url)
 const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const PERSONAL = {
-  appId: 'com.ainote.personal',
-  productName: '白守',
-  executableName: 'BaiShou-Personal',
+  appId:
+    process.env.AINOTE_ISOLATED_TEST === '1' ? 'com.ainote.cleanup.test' : 'com.ainote.personal',
+  productName: process.env.AINOTE_ISOLATED_TEST === '1' ? 'AINote 官方信息清理测试版' : '白守',
+  executableName:
+    process.env.AINOTE_ISOLATED_TEST === '1' ? 'AINote-Cleanup-Test' : 'BaiShou-Personal',
   outputDir: process.env.AINOTE_PACK_OUT || 'dist-personal'
 }
 

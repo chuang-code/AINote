@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Image, Text, TouchableOpacity, View } from 'react-native'
-import { BookMarked, Camera, Crown, Pencil } from 'lucide-react-native'
+import { BookMarked, Camera, Pencil } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import {
   normalizeBaiShouCloudClientErrorMessage,
@@ -31,13 +31,13 @@ import { OfficialCloudMobileAccountPasswordModal } from './OfficialCloudMobileAc
 import { OfficialCloudMobileKeepsakeModal } from './OfficialCloudMobileKeepsakeModal'
 import { OfficialCloudMobileNicknameModal } from './OfficialCloudMobileNicknameModal'
 import { officialCloudAccountCardStyles as styles } from './official-cloud-account-card.styles'
-import { buildDownloadQuotaHelpBreakdown } from './official-cloud-quota-help.util'
+import {
+  buildDownloadQuotaHelpBreakdown,
+  buildMobileAccountQuotaRows
+} from './official-cloud-quota-help.util'
 import {
   formatOfficialCloudBytes,
-  formatOfficialCloudLocalDate,
   pickAndCompressOfficialCloudAvatarDataUrl,
-  resolveMobileMemberBannerDesc,
-  resolveMobileMemberBannerTitle,
   resolveOfficialCloudTierFromPlanId
 } from './official-cloud-mobile.utils'
 
@@ -55,7 +55,6 @@ export interface OfficialCloudMobileAccountCardProps {
   loggingOut?: boolean
   onRefresh: () => void
   onLogout: () => void
-  onJumpToPlans: () => void
   onProfileUpdated: (nextSession: BaiShouCloudSessionStateDto) => void
 }
 
@@ -71,7 +70,6 @@ export const OfficialCloudMobileAccountCard: React.FC<OfficialCloudMobileAccount
   loggingOut = false,
   onRefresh,
   onLogout,
-  onJumpToPlans,
   onProfileUpdated
 }) => {
   const { t } = useTranslation()
@@ -120,26 +118,7 @@ export const OfficialCloudMobileAccountCard: React.FC<OfficialCloudMobileAccount
         : downloadHelp.hasActiveAddon
           ? colors.primary
           : colors.textSecondary
-  const quotaRows = [
-    {
-      id: 'storage',
-      label: t('official_cloud.quota_primary_clean_label', '云端加密存储空间'),
-      used: sub?.storageUsedBytes ?? 0,
-      max: sub?.storageQuotaBytes ?? 0
-    },
-    {
-      id: 'download',
-      label: t('official_cloud.quota_download_label', '当月下载流量'),
-      used: sub?.monthlyDownloadUsedBytes ?? 0,
-      max: sub?.monthlyDownloadQuotaBytes ?? 0
-    },
-    {
-      id: 'history',
-      label: t('official_cloud.quota_history_plain_label', '历史版本空间'),
-      used: sub?.historyUsedBytes ?? 0,
-      max: sub?.historyQuotaBytes ?? 0
-    }
-  ]
+  const quotaRows = buildMobileAccountQuotaRows({ sub, plans, activeTier, t })
 
   const handlePickAvatar = async () => {
     if (uploadingAvatar) return
@@ -188,18 +167,13 @@ export const OfficialCloudMobileAccountCard: React.FC<OfficialCloudMobileAccount
   }
 
   const subStatus = sub?.status ?? session.subscriptionStatus ?? null
-  const isSubActive = subStatus === 'active'
-  const isSubExpired =
-    subStatus === 'expired_readonly' ||
-    subStatus === 'expired_frozen' ||
-    subStatus === 'expired_purged'
-  const isOfflineWithoutOverview = !sub && Boolean(overviewError)
+  const isAbnormalSubscription = subStatus !== null && subStatus !== 'active'
+  const hasRefreshFailure = Boolean(overviewError)
+  const hasCachedOverview = Boolean(sub)
   const isSyncingInitialSub = !sub && !overviewError && refreshing && subStatus == null
-  const formatShortDate = (iso?: string | null) =>
-    formatOfficialCloudLocalDate(iso, t('official_cloud.date_unset', '未设置'))
   const syncStatusText = resolveMobileAccountSyncStatusText({
-    isSubActive,
-    isSubExpired,
+    subStatus,
+    hasRefreshFailure,
     isAutoSyncing,
     isCloudSwitchOn,
     t
@@ -285,83 +259,26 @@ export const OfficialCloudMobileAccountCard: React.FC<OfficialCloudMobileAccount
         ) : null}
       </View>
 
-      {(activeTier && sub) || isSubActive || isSubExpired ? (
-        <View
-          style={[
-            styles.memberBadgeCard,
-            { backgroundColor: colors.primaryLight, borderColor: colors.primary }
-          ]}
-        >
-          <View style={styles.memberMainCol}>
-            <View style={styles.memberHeadRow}>
-              <View style={styles.memberTitleRow}>
-                <Crown size={18} color={colors.primary} strokeWidth={2.2} />
-                <Text style={[styles.memberTierTitle, { color: colors.primary }]}>
-                  {resolveMobileMemberBannerTitle({ activeTier, sub, subStatus, t })}
-                </Text>
-              </View>
-              {!isSubActive ? (
-                <View
-                  style={[
-                    styles.memberStatePill,
-                    { backgroundColor: colors.bgSurface, borderColor: colors.primary }
-                  ]}
-                >
-                  <Text style={[styles.memberStateText, { color: colors.primary }]}>
-                    {subStatus === 'expired_readonly'
-                      ? t('official_cloud.member_state_grace', '宽限期')
-                      : subStatus === 'expired_purged'
-                        ? t('official_cloud.member_state_purged', '已清理')
-                        : t('official_cloud.member_state_frozen', '清理队列中')}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={[styles.memberSubText, { color: colors.textSecondary }]} numberOfLines={3}>
-              {resolveMobileMemberBannerDesc({
-                sub,
-                subStatus,
-                activeDeviceCount: overview?.activeDeviceCount,
-                refreshing,
-                overviewError,
-                formatShortDate,
-                t
-              })}
-            </Text>
-          </View>
-          <View style={styles.memberActionCol}>
-            {!sub ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={onRefresh}
-                isLoading={refreshing}
-                isDisabled={refreshing}
-              >
-                {t('official_cloud.btn_refresh_overview', '刷新状态')}
-              </Button>
-            ) : (
-              <Button
-                variant={sub.status === 'active' ? 'outline' : 'primary'}
-                size="sm"
-                onPress={onJumpToPlans}
-              >
-                {t('official_cloud.btn_manage_plan', '管理方案')}
-              </Button>
-            )}
-          </View>
-        </View>
-      ) : (
+      {hasRefreshFailure || isSyncingInitialSub ? (
         <OfficialCloudMobileUnsubscribedBanner
-          isOfflineWithoutOverview={isOfflineWithoutOverview}
+          hasRefreshFailure={hasRefreshFailure}
+          hasCachedOverview={hasCachedOverview}
           isSyncingInitialSub={isSyncingInitialSub}
           overviewError={overviewError}
           refreshing={refreshing}
           colors={colors}
           onRefresh={onRefresh}
-          onJumpToPlans={onJumpToPlans}
         />
-      )}
+      ) : null}
+
+      {isAbnormalSubscription ? (
+        <Text style={[styles.caption, { color: colors.textSecondary }]}>
+          {t(
+            'official_cloud.subscription_abnormal_admin_hint',
+            '当前账户订阅状态异常，请联系服务管理员处理。'
+          )}
+        </Text>
+      ) : null}
 
       {sub && sub.status !== 'inactive' && sub.status !== 'expired_purged' ? (
         <View style={styles.quotaSection}>

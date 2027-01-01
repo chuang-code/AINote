@@ -13,6 +13,7 @@ import {
   changePassword
 } from './store.mjs'
 import { check, sync, usage, maxFile, saveKey } from './sync.mjs'
+import { serveManagementPage } from './web-server.mjs'
 const [command, email] = process.argv.slice(2)
 if (command === 'backup') {
   backup()
@@ -104,6 +105,7 @@ async function handle(req, res) {
     'LOCAL_ONLY'
   )
   if (path === '/health') return { ok: true, service: 'ainote-cloud' }
+  if (serveManagementPage(method, path, res)) return
   if (path.startsWith('/blob/')) {
     const key = path.slice(6),
       t = tickets.get(key)
@@ -285,13 +287,14 @@ async function handle(req, res) {
         isCurrentDevice: row.access === access
       }))
     }
-  if (method === 'DELETE' && path.startsWith('/v1/account/devices/')) {
-    run(
-      "DELETE FROM sessions WHERE uid=? AND json_extract(device,'$.deviceId')=?",
-      uid,
-      decodeURIComponent(path.split('/').pop())
-    )
-    return { revoked: true }
+  const deviceRoute = /^\/v1\/account\/devices\/([^/]+)(\/revoke)?$/.exec(path)
+  if (
+    deviceRoute &&
+    ((method === 'DELETE' && !deviceRoute[2]) || (method === 'POST' && deviceRoute[2]))
+  ) {
+    const deviceId = decodeURIComponent(deviceRoute[1])
+    run("DELETE FROM sessions WHERE uid=? AND json_extract(device,'$.deviceId')=?", uid, deviceId)
+    return { revoked: true, revokedDeviceId: deviceId }
   }
   if (route === 'GET /v1/account/e2ee-key') return { envelope: JSON.parse(u.envelope) }
   if (route === 'PUT /v1/account/e2ee-key') return transaction(() => saveKey(u, b))

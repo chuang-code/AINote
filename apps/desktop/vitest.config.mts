@@ -58,6 +58,10 @@ const rendererBuckets = classifyPackageTests({
   // 纯源码守卫 + 手动改写 globalThis.window 的测试，在 Node 环境执行避免只读 jsdom Window getter 冲突
   forceNode: [
     'src/renderer/src/features/settings/official-cloud/official-cloud-acceptance-fixes.test.ts'
+  ],
+  // 该测试会开启自用版文案覆盖并改写共享 i18n 单例，必须独立 worker，避免污染其它用例
+  forceIsolated: [
+    'src/renderer/src/features/settings/official-cloud/official-cloud-personal-copy.test.tsx'
   ]
 })
 

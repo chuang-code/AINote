@@ -1,0 +1,21 @@
+{
+  "about": {
+    "personal_build_label": "自用版說明",
+    "personal_build_desc": "本自用版基於白守二次開發，同步目標為你自行部署或指定的服務。"
+  },
+  "privacy": {
+    "personal_storage_title": "1. 本機資料",
+    "personal_storage_desc": "日記、附件與本機索引資料庫儲存在本機工作區目錄中，檔案格式開放，可隨時複製、匯出或遷移。",
+    "personal_network_title": "2. 網路請求",
+    "personal_network_desc": "網路請求取決於你啟用的功能與所設定的服務，例如模型介面、同步服務與聯網搜尋。未填寫服務位址時，部分介面會顯示內建的預設位址，請在登入或同步前自行確認實際連線目標。",
+    "personal_sync_title": "3. 自建同步",
+    "personal_sync_desc": "同步目標通常由你自行部署或指定（自建服務、S3 相容儲存、WebDAV、Git）。請在連線前確認實際同步位址，並自行保管同步憑證與加密主密碼，將儲存服務設為私有讀寫。",
+    "client_policy_modal_title_personal": "自用版用戶端資料與隱私說明",
+    "client_policy_link_personal": "《自用版用戶端資料與隱私說明》",
+    "client_policy_desc_personal": "點擊查看本機資料、網路請求與系統權限說明",
+    "consent_modal_summary_personal": "歡迎使用自用版。本說明介紹本機資料、網路請求與系統權限；實際請求目標取決於你啟用的功能與所設定的服務，請在同意前確認連線目標。"
+  },
+  "settings": {
+    "personal_privacy_title": "資料與隱私說明"
+  }
+}

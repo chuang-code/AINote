@@ -5,6 +5,8 @@ import {
 } from '@baishou/shared'
 import type { CelebrationPayload } from './OfficialCloudCelebrationModal'
 import { buildOfficialCloudSyncConfigPayload } from './official-cloud-format.util'
+import { requiresExplicitCloudEndpoint } from './official-cloud-endpoint-gate'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 
 export interface DesktopCloudCelebrationItem {
   id: string
@@ -100,6 +102,8 @@ export async function tryAutoEnableDesktopSyncAfterPaid(
 
     const session = await cloudApi.getSessionState()
     if (!session?.loggedIn) return
+    // 自用版：服务器地址未经用户显式保存时不得自动开启云同步（更不能回落默认上游）
+    if (requiresExplicitCloudEndpoint(session)) return
     const unlockedNow = Boolean(unlocked || session.unlocked)
     const activeSubNow = (overview?.subscription?.status ?? session.subscriptionStatus) === 'active'
     if (!activeSubNow || !unlockedNow || session.userExplicitlyDisabledSync) return
@@ -115,7 +119,7 @@ export async function tryAutoEnableDesktopSyncAfterPaid(
     const autoPayload = buildOfficialCloudSyncConfigPayload(
       cfg,
       true,
-      session.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
+      session.apiBaseUrl || (IS_PERSONAL_BUILD ? '' : DEFAULT_BAISHOU_CLOUD_API_URL)
     )
     await syncApi.updateConfig(autoPayload)
   } catch {

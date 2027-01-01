@@ -72,7 +72,12 @@ describe('incremental sync protected paths e2e', { timeout: 30_000 }, () => {
       new Date(now)
     )
 
-    const deviceB = new SimulatedSyncDevice({ deviceId: 'device-b', cloudStore: cloud })
+    // 此场景验证 WebDAV 上的旧注册表恢复；S3 不同步设备本地注册表。
+    const deviceB = new SimulatedSyncDevice({
+      deviceId: 'device-b',
+      cloudStore: cloud,
+      config: { target: 'webdav' }
+    })
     devices.push(deviceB)
 
     const localVault = JSON.stringify({

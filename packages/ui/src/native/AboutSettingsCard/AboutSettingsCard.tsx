@@ -13,7 +13,8 @@ export const AboutSettingsCard: React.FC<NativeAboutSettingsCardProps> = ({
   onNavigateAbout,
   onNavigatePrivacy,
   onOpenFeedback,
-  embedded = false
+  embedded = false,
+  personalBuild = false
 }) => {
   const { t } = useTranslation()
   const { colors, tokens } = useNativeTheme()
@@ -21,25 +22,33 @@ export const AboutSettingsCard: React.FC<NativeAboutSettingsCardProps> = ({
   const rows = [
     {
       key: 'about',
-      title: t('settings.about_baishou', '关于白守'),
+      title: personalBuild
+        ? t('about.ainote_title', '关于 AINote')
+        : t('settings.about_baishou', '关于白守'),
       onPress: onNavigateAbout,
       trailing: '›',
       Icon: Info
     },
     {
       key: 'privacy',
-      title: t('settings.development_philosophy', '开发哲学与无痕承诺'),
+      title: personalBuild
+        ? t('settings.personal_privacy_title', '数据与隐私说明')
+        : t('settings.development_philosophy', '开发哲学与无痕承诺'),
       onPress: onNavigatePrivacy,
       trailing: '›',
       Icon: ShieldCheck
     },
-    {
-      key: 'feedback',
-      title: t('settings.feedback', '问题反馈'),
-      onPress: onOpenFeedback,
-      trailing: '↗',
-      Icon: MessageSquare
-    }
+    ...(!personalBuild
+      ? [
+          {
+            key: 'feedback',
+            title: t('settings.feedback', '问题反馈'),
+            onPress: onOpenFeedback,
+            trailing: '↗',
+            Icon: MessageSquare
+          }
+        ]
+      : [])
   ]
 
   const content = rows.map((row, index) => (

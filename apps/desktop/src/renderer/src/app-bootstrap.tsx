@@ -5,11 +5,13 @@ import './styles/fonts'
 import './styles/index.css'
 // 必须最早导入，确保 i18n 在任何组件渲染前初始化
 import '@baishou/shared'
+import { enablePersonalUiCopyOverlay } from '@baishou/shared'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { markRendererStartup } from './startup-trace'
 import { installRendererDiagnosticLogCapture } from './lib/install-renderer-diagnostic-log'
+import { IS_PERSONAL_BUILD } from './lib/personal-build'
 
 markRendererStartup('app-bootstrap.imports-evaluated')
 
@@ -28,10 +30,22 @@ if (!rootEl) {
   throw new Error('[renderer] #root missing')
 }
 
-createRoot(rootEl).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
+async function startRenderer(): Promise<void> {
+  if (IS_PERSONAL_BUILD) {
+    try {
+      await enablePersonalUiCopyOverlay()
+    } catch (error) {
+      console.error('[renderer] failed to enable personal UI copy overlay:', error)
+    }
+  }
 
-markRendererStartup('app-bootstrap.createRoot-called')
+  createRoot(rootEl).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  )
+
+  markRendererStartup('app-bootstrap.createRoot-called')
+}
+
+void startRenderer()

@@ -394,7 +394,7 @@ describe('OfficialCloudSyncScreen v2.0 Desktop Parity', () => {
     expect(accountSrc).not.toContain('quota_addon_independent_line')
     expect(quotaHelpUtilSrc).toContain('resolveBaiShouCloudDownloadQuotaState')
     expect(quotaHelpUtilSrc).toContain('quota_download_addon_independent_detail')
-    expect(accountSrc).toContain('清理队列中')
+    expect(accountSrc).not.toContain('清理队列中')
 
     expect(plansSrc).toContain('canPurchaseAddon')
     expect(plansSrc).toContain('isDisabled={!canPurchaseAddon}')

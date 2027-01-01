@@ -1,10 +1,6 @@
-import * as Application from 'expo-application'
+import { IS_PERSONAL_BUILD } from './personal-build-flag'
 
-/** 自用版（com.ainote.personal）：独立包名、独立内部存储，不参与上游更新 */
-export const IS_PERSONAL_BUILD =
-  process.env.EXPO_PUBLIC_AINOTE_PERSONAL === '1' ||
-  Application.applicationId === 'com.ainote.cloudlab' ||
-  Application.applicationId === 'com.ainote.personal'
+export { IS_PERSONAL_BUILD }
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const personalIcon = require('../../assets/images/icon-personal.png') as number

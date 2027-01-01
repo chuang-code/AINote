@@ -1,12 +1,13 @@
 import { app } from 'electron'
-import { dirname, join } from 'path'
-import { mkdirSync } from 'fs'
+import { dirname, join, resolve } from 'path'
+import { existsSync, mkdirSync, realpathSync } from 'fs'
 
 export const DESKTOP_APP_ID = 'com.baishou.baishou'
 export const CLOUD_LAB = process.env.AINOTE_CLOUD_LAB === '1'
 export const AINOTE_SANDBOX = CLOUD_LAB || process.env.AINOTE_SANDBOX === '1'
 /** 自用版（2.1.0）：独立 appId / userData / 默认工作区，不参与上游更新 */
 export const AINOTE_PERSONAL = process.env.AINOTE_PERSONAL === '1' && !AINOTE_SANDBOX
+export const AINOTE_ISOLATED_TEST = process.env.AINOTE_ISOLATED_TEST === '1' && AINOTE_PERSONAL
 export const DESKTOP_DEV_APP_ID = AINOTE_SANDBOX ? 'com.ainote.s3test' : 'com.baishou.baishou.dev'
 export const DESKTOP_PERSONAL_APP_ID = 'com.ainote.personal'
 
@@ -25,6 +26,7 @@ export function isDesktopDevBuild(): boolean {
 
 /** 当前构建使用的 AppUserModelId（正式版 / 开发端 / 自用版互不相同） */
 export function desktopAppUserModelId(): string {
+  if (AINOTE_ISOLATED_TEST) return 'com.ainote.cleanup.test'
   if (CLOUD_LAB) return 'com.ainote.cloudlab'
   if (AINOTE_PERSONAL) return DESKTOP_PERSONAL_APP_ID
   return isDesktopDevBuild() ? DESKTOP_DEV_APP_ID : DESKTOP_APP_ID
@@ -57,6 +59,7 @@ export const DESKTOP_BUILD_TAG: string = (process.env.AINOTE_BUILD_TAG ?? '').tr
 
 /** 窗口标题：测试实例显示「白守 [测试端 A] #构建号」，正式版保持原样。 */
 export function desktopWindowTitle(): string {
+  if (AINOTE_ISOLATED_TEST) return 'AINote 官方信息清理测试版'
   if (CLOUD_LAB) return '白守 云同步测试版'
   if (!DESKTOP_INSTANCE_LABEL) return DESKTOP_APP_NAME
   const tag = DESKTOP_BUILD_TAG ? ` #${DESKTOP_BUILD_TAG}` : ''
@@ -114,6 +117,30 @@ export function configureDesktopAppIdentity(): void {
 
   if (process.platform === 'win32' && typeof app.setAppUserModelId === 'function') {
     app.setAppUserModelId(desktopAppUserModelId())
+  }
+
+  if (AINOTE_ISOLATED_TEST) {
+    const data = 'D:\\AINote-Cloud-Test\\TestData\\OfficialCleanup\\Windows'
+    if (hasExplicitUserDataDirSwitch()) {
+      throw new Error('独立测试版不接受自定义 user-data-dir，避免访问其他版本数据')
+    }
+    let ancestor = data
+    while (!existsSync(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor)
+    if (
+      !existsSync(ancestor) ||
+      realpathSync(ancestor).toLowerCase() !== resolve(ancestor).toLowerCase()
+    ) {
+      throw new Error('测试数据目录包含链接或不可用，已拒绝启动')
+    }
+    mkdirSync(data, { recursive: true })
+    if (realpathSync(data).toLowerCase() !== resolve(data).toLowerCase()) {
+      throw new Error('测试数据目录包含链接，已拒绝启动')
+    }
+    app.setName('AINote 官方信息清理测试版')
+    app.setPath('userData', data)
+    app.setPath('sessionData', data)
+    app.setAppLogsPath(join(data, 'logs'))
+    return
   }
 
   if (CLOUD_LAB) {

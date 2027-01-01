@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  BAISHOU_CLOUD_FALLBACK_PLANS,
   DEFAULT_BAISHOU_CLOUD_API_URL,
   normalizeBaiShouCloudClientErrorMessage,
   shouldPromptPostLoginCloudAvatarChoice,
   type BaiShouCloudAccountOverviewDto,
   type BaiShouCloudKeyEnvelopeStatusDto,
-  type BaiShouCloudPlanSpecDto,
   type BaiShouCloudSessionStateDto,
   type BaiShouCloudUserDto,
   type BaiShouCloudWorkspaceSwitchPrompt,
@@ -29,8 +27,8 @@ import {
   applyCloudAvatarToDesktopProfile,
   readDesktopLastSyncedCloudAvatarSig
 } from './cloud-avatar-sync.util'
-import { subscribeDesktopCloudOrderLifecycle } from './desktop-official-cloud-order-poller'
 import { buildOfficialCloudSyncConfigPayload } from './official-cloud-format.util'
+import { resolveCloudCopyKey, resolveCloudPageTitleKey } from './official-cloud-personal-copy'
 import { invokeBaiShouCloudIpc } from './official-cloud-ipc.util'
 import { OfficialCloudAccountDeletionSection } from './OfficialCloudAccountDeletionSection'
 import { OfficialCloudAccountHeader } from './OfficialCloudAccountHeader'
@@ -39,9 +37,12 @@ import {
   type CloudAvatarChoicePromptPayload
 } from './OfficialCloudAvatarChoiceModal'
 import { OfficialCloudLoginView } from './OfficialCloudLoginView'
-import { OfficialCloudPlansSection } from './OfficialCloudPlansSection'
+import {
+  resolveCloudLoginInitialEndpoint,
+  requiresExplicitCloudEndpoint
+} from './official-cloud-endpoint-gate'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 import { OfficialCloudQuotaCard } from './OfficialCloudQuotaCard'
-import { OfficialCloudSupportCard } from './OfficialCloudSupportCard'
 import { OfficialCloudSyncControlSection } from './OfficialCloudSyncControlSection'
 import { OfficialCloudWorkspaceSwitchModal } from './OfficialCloudWorkspaceSwitchModal'
 import pane from '../components/GeneralSettingsPane.module.css'
@@ -58,13 +59,11 @@ export const OfficialCloudSyncPage: React.FC = () => {
 
   const [initializing, setInitializing] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [plansModalOpen, setPlansModalOpen] = useState(false)
   const [session, setSession] = useState<BaiShouCloudSessionStateDto | null>(null)
   const [overview, setOverview] = useState<BaiShouCloudAccountOverviewDto | null>(null)
   const [overviewError, setOverviewError] = useState<string | null>(null)
   const [keyStatus, setKeyStatus] = useState<BaiShouCloudKeyEnvelopeStatusDto | null>(null)
-  const [plans, setPlans] = useState<BaiShouCloudPlanSpecDto[]>(BAISHOU_CLOUD_FALLBACK_PLANS)
-  const [isAutoSyncEnabled, setIsAutoSyncEnabled] = useState(false)
+  const [, setIsAutoSyncEnabled] = useState(false)
   const [avatarChoicePrompt, setAvatarChoicePrompt] =
     useState<CloudAvatarChoicePromptPayload | null>(null)
   const [workspaceSwitchPrompt, setWorkspaceSwitchPrompt] =
@@ -146,10 +145,9 @@ export const OfficialCloudSyncPage: React.FC = () => {
           return
         }
 
-        const [ovRes, keyRes, plansRes] = await Promise.allSettled([
+        const [ovRes, keyRes] = await Promise.allSettled([
           window.api.baishouCloud.getAccountOverview(),
-          window.api.baishouCloud.getKeyEnvelopeStatus(),
-          window.api.baishouCloud.getPlans()
+          window.api.baishouCloud.getKeyEnvelopeStatus()
         ])
         if (!mountedRef.current || reqId !== refreshSeqRef.current) return
 
@@ -177,9 +175,6 @@ export const OfficialCloudSyncPage: React.FC = () => {
           }
         }
         if (nextKeyStatus) setKeyStatus(nextKeyStatus)
-        if (plansRes.status === 'fulfilled' && plansRes.value.length > 0) {
-          setPlans(plansRes.value)
-        }
 
         setSession(postSession)
         const switchPrompt = await invokeBaiShouCloudIpc<BaiShouCloudWorkspaceSwitchPrompt | null>(
@@ -209,12 +204,14 @@ export const OfficialCloudSyncPage: React.FC = () => {
           unlockedNow &&
           !postSession.userExplicitlyDisabledSync &&
           !selfHostedActivelyOn &&
-          !(cfg?.target === 'baishou-cloud' && cfg?.enabled)
+          !(cfg?.target === 'baishou-cloud' && cfg?.enabled) &&
+          // 自用版：服务器地址未经用户显式保存时不得自动开启云同步（更不能回落默认上游）
+          !requiresExplicitCloudEndpoint(postSession)
         ) {
           const autoPayload = buildOfficialCloudSyncConfigPayload(
             cfg,
             true,
-            postSession.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL,
+            postSession.apiBaseUrl || (IS_PERSONAL_BUILD ? '' : DEFAULT_BAISHOU_CLOUD_API_URL),
             postSession.user?.id
           )
           try {
@@ -295,10 +292,6 @@ export const OfficialCloudSyncPage: React.FC = () => {
     setAvatarChoicePrompt(null)
   }, [])
 
-  const handleOpenPlansModal = useCallback(() => {
-    setPlansModalOpen(true)
-  }, [])
-
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -344,18 +337,11 @@ export const OfficialCloudSyncPage: React.FC = () => {
       }
     }
 
-    const unsubPaidLifecycle = subscribeDesktopCloudOrderLifecycle((event) => {
-      if (event.type === 'paid' && !cancelled) {
-        void refreshLoggedInConsole()
-      }
-    })
-
     window.addEventListener(INCREMENTAL_SYNC_CONFIG_CHANGED_EVENT, handleSyncCfgChanged)
     window.addEventListener(BAISHOU_CLOUD_AUTO_SYNC_UPDATED_EVENT, handleAutoSynced)
 
     return () => {
       cancelled = true
-      unsubPaidLifecycle()
       if (typeof unsubscribe === 'function') unsubscribe()
       window.removeEventListener(INCREMENTAL_SYNC_CONFIG_CHANGED_EVENT, handleSyncCfgChanged)
       window.removeEventListener(BAISHOU_CLOUD_AUTO_SYNC_UPDATED_EVENT, handleAutoSynced)
@@ -366,27 +352,27 @@ export const OfficialCloudSyncPage: React.FC = () => {
   const isKeyUnlocked = Boolean(keyStatus?.unlocked || session?.unlocked)
 
   return (
-    <SettingsPageChrome title={t('settings.official_cloud_sync', '官方云同步')}>
+    <SettingsPageChrome title={t(resolveCloudPageTitleKey(), '官方云同步')}>
       <div className={layerStyles.pageContainer}>
         {initializing ? (
           <div className={styles.loadingBox}>
-            {t('official_cloud.loading_state', '正在读取官方云同步状态…')}
+            {t(resolveCloudCopyKey('official_cloud.loading_state'), '正在读取官方云同步状态…')}
           </div>
         ) : !isLoggedIn ? (
-          <>
-            <OfficialCloudLoginView
-              initialApiBaseUrl={session?.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL}
-              onAuthenticated={handleAuthenticated}
-            />
-            <OfficialCloudSupportCard />
-          </>
+          <OfficialCloudLoginView
+            initialApiBaseUrl={resolveCloudLoginInitialEndpoint(session)}
+            onAuthenticated={handleAuthenticated}
+          />
         ) : (
           <>
-            {/* Top: Cloud Account Identity, Membership Plaque & Clean 3-Column Quota */}
+            {/* Top: Cloud Account Identity & Clean 3-Column Quota */}
             <div className={layerStyles.layerBlock}>
               <div className={pane.sectionLabelRow}>
                 <h3 className={pane.sectionLabel}>
-                  {t('official_cloud.account_section_title', '云端账户与会员身份')}
+                  {t(
+                    resolveCloudCopyKey('official_cloud.account_section_title'),
+                    '云端账户与会员身份'
+                  )}
                 </h3>
               </div>
 
@@ -397,21 +383,22 @@ export const OfficialCloudSyncPage: React.FC = () => {
                     session={session!}
                     overview={overview}
                     overviewError={overviewError}
-                    plans={plans}
                     keyStatus={keyStatus}
-                    isAutoSyncEnabled={isAutoSyncEnabled}
                     refreshing={refreshing}
                     onRefreshAll={handleRefreshConsole}
                     onManualRefresh={handleManualRefreshConsole}
                     onLoggedOut={handleLoggedOut}
-                    onScrollToPlans={handleOpenPlansModal}
                   />
 
-                  <OfficialCloudQuotaCard embedded overview={overview} plans={plans} />
+                  <OfficialCloudQuotaCard embedded overview={overview} plans={[]} />
 
                   <OfficialCloudAccountDeletionSection
                     user={overview?.user ?? session?.user}
-                    apiBaseUrl={session?.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL}
+                    apiBaseUrl={
+                      requiresExplicitCloudEndpoint(session ?? null)
+                        ? ''
+                        : session?.apiBaseUrl || DEFAULT_BAISHOU_CLOUD_API_URL
+                    }
                     onStateChanged={handleRefreshConsole}
                   />
                 </div>
@@ -422,24 +409,13 @@ export const OfficialCloudSyncPage: React.FC = () => {
             <OfficialCloudSyncControlSection
               session={session!}
               subscriptionStatus={overview?.subscription?.status ?? session?.subscriptionStatus}
+              hasRefreshFailure={Boolean(overviewError)}
+              isLoadingStatus={!overview && !overviewError}
               keyStatus={keyStatus}
               isKeyUnlocked={isKeyUnlocked}
               onCurrentDeviceRevoked={handleRefreshConsole}
               onAfterSyncCompleted={handleRefreshConsole}
             />
-
-            {/* Subscription Plans & Redeem Code Modal (opened via CTA in AccountHeader) */}
-            <OfficialCloudPlansSection
-              isOpen={plansModalOpen}
-              onClose={() => setPlansModalOpen(false)}
-              plans={plans}
-              overview={overview}
-              isKeyUnlocked={isKeyUnlocked}
-              onSubscriptionUpdated={handleRefreshConsole}
-            />
-
-            {/* Bottom: Official Support & Contact Footer */}
-            <OfficialCloudSupportCard />
           </>
         )}
       </div>

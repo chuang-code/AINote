@@ -283,6 +283,8 @@ export interface BaiShouCloudUpdateProfileResultDto {
 
 export interface BaiShouCloudSessionStateDto {
   apiBaseUrl: string
+  /** 自用版是否已由用户显式确认服务器地址；旧数据缺省视为 true。 */
+  apiBaseUrlExplicit?: boolean
   loggedIn: boolean
   unlocked: boolean
   deviceId: string
@@ -447,7 +449,7 @@ export function resolveBaiShouCloudDownloadQuotaState(
       legacyExtraAddonBytes: 0
     }
   }
-  const catalog = plans.length > 0 ? plans : BAISHOU_CLOUD_FALLBACK_PLANS
+  const catalog = plans
   const matchedPlan =
     (sub.planId ? catalog.find((p) => p.planId === sub.planId) : undefined) ??
     (fallbackTier ? catalog.find((p) => p.tier === fallbackTier) : undefined)
@@ -474,6 +476,25 @@ export function resolveBaiShouCloudDownloadQuotaState(
     addonExpiresAt: sub.addonDownloadExpiresAt ?? null,
     legacyExtraAddonBytes
   }
+}
+
+/**
+ * 判断账户是否需要展示下载流量与加油包信息。
+ * 服务端未下发月度下载流量（如自建服务 monthlyDownloadQuotaBytes=0）且无加油包时不展示，
+ * 避免出现 0/0 套餐流量或加购引导。
+ */
+export function shouldShowBaiShouCloudDownloadQuota(
+  sub: BaiShouCloudSubscriptionDto | null | undefined,
+  plans: readonly BaiShouCloudPlanSpecDto[],
+  fallbackTier?: BaiShouCloudPlanTier | null
+): boolean {
+  if (!sub) return false
+  const quotaState = resolveBaiShouCloudDownloadQuotaState(sub, plans, fallbackTier)
+  return (
+    (sub.monthlyDownloadQuotaBytes ?? 0) > 0 ||
+    quotaState.hasIndependentAddon ||
+    quotaState.legacyExtraAddonBytes > 0
+  )
 }
 
 /** 判断 planId 是否属于独立下载流量加油包（不改变会员档位与订阅到期状态） */

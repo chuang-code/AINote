@@ -19,6 +19,7 @@ import {
   useNativeToast
 } from '@baishou/ui/native'
 import { useBaishou } from '../../../providers/BaishouProvider'
+import { IS_PERSONAL_BUILD } from '../../../constants/personal-build-flag'
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const LATTE_BANNER_MAIN = require('@baishou/shared/assets/images/latte-banner-main.jpg')
@@ -162,15 +163,17 @@ export const LatteSettingsSection: React.FC = () => {
             'Latte（拉提）是古老的吸血鬼贵族后裔，永恒记忆的守护者，也是白守的看板娘。\n\n她要做的事情，是帮用户把生活里值得留下的点滴记下来、想清楚、说清楚——日记、回忆、对话与总结，都是她的领域。用户累了、乱了、想不起自己走过什么路的时候，她在。\n\n名字大概是因为「品鉴起来有种拿铁的感觉」。'
           )}
         </Text>
-        <View style={styles.docsAction}>
-          <Button
-            size="sm"
-            variant="outlined"
-            onPress={() => void WebBrowser.openBrowserAsync(getHelpDocsLatteUrl(i18n.language))}
-          >
-            {t('settings.latte_docs_link', '查看完整角色设定')}
-          </Button>
-        </View>
+        {IS_PERSONAL_BUILD ? null : (
+          <View style={styles.docsAction}>
+            <Button
+              size="sm"
+              variant="outlined"
+              onPress={() => void WebBrowser.openBrowserAsync(getHelpDocsLatteUrl(i18n.language))}
+            >
+              {t('settings.latte_docs_link', '查看完整角色设定')}
+            </Button>
+          </View>
+        )}
       </SettingsGroupCard>
 
       {loading ? (

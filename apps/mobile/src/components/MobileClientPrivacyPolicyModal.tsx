@@ -3,14 +3,14 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, FileText } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import {
-  BAISHOU_CLIENT_PRIVACY_POLICY_MARKDOWN,
   parseAgreementMarkdownBlocks,
+  resolveBaiShouClientPrivacyPolicyMarkdown,
   splitAgreementLinkTitle
 } from '@baishou/shared'
 import { Button, Modal, modalActionsStyle, useNativeTheme } from '@baishou/ui/native'
 import { mobileTypography, sharedTokens } from '@baishou/ui/theme/tokens'
 import { AgreementMarkdownBody } from './AgreementMarkdownBody'
-import { APP_ICON } from '../constants/app-identity'
+import { APP_ICON, IS_PERSONAL_BUILD } from '../constants/app-identity'
 
 export interface MobileClientPrivacyPolicyModalProps {
   visible: boolean
@@ -37,14 +37,18 @@ export const MobileClientPrivacyPolicyModal: React.FC<MobileClientPrivacyPolicyM
     }
   }, [visible])
 
-  const policyTitle = t('privacy.client_policy_modal_title', '白守客户端隐私政策')
+  const policyTitle = IS_PERSONAL_BUILD
+    ? t('privacy.client_policy_modal_title_personal', '自用版客户端数据与隐私说明')
+    : t('privacy.client_policy_modal_title', '白守客户端隐私政策')
   const policyLinkParts = splitAgreementLinkTitle(
-    t('privacy.client_policy_link', '《白守客户端隐私政策》')
+    IS_PERSONAL_BUILD
+      ? t('privacy.client_policy_link_personal', '《自用版客户端数据与隐私说明》')
+      : t('privacy.client_policy_link', '《白守客户端隐私政策》')
   )
 
   const blocks = useMemo(
     () =>
-      parseAgreementMarkdownBlocks(BAISHOU_CLIENT_PRIVACY_POLICY_MARKDOWN, {
+      parseAgreementMarkdownBlocks(resolveBaiShouClientPrivacyPolicyMarkdown(IS_PERSONAL_BUILD), {
         omitDuplicateH1Title: policyTitle
       }),
     [policyTitle]
@@ -99,10 +103,15 @@ export const MobileClientPrivacyPolicyModal: React.FC<MobileClientPrivacyPolicyM
           </View>
 
           <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-            {t(
-              'privacy.consent_modal_summary',
-              '欢迎使用白守。白守默认采用本地优先存储，不内置任何匿名遥测或广告统计。在您点击「同意并继续」前，应用不会收集您的昵称/生日信息、不会申请文件存储权限，也不会发起自动更新检查。'
-            )}
+            {IS_PERSONAL_BUILD
+              ? t(
+                  'privacy.consent_modal_summary_personal',
+                  '欢迎使用自用版。本说明介绍本地数据、网络请求与系统权限；实际请求目标取决于你启用的功能与所配置的服务，请在同意前确认连接目标。'
+                )
+              : t(
+                  'privacy.consent_modal_summary',
+                  '欢迎使用白守。白守默认采用本地优先存储，不内置任何匿名遥测或广告统计。在您点击「同意并继续」前，应用不会收集您的昵称/生日信息、不会申请文件存储权限，也不会发起自动更新检查。'
+                )}
           </Text>
 
           <Pressable
@@ -127,10 +136,15 @@ export const MobileClientPrivacyPolicyModal: React.FC<MobileClientPrivacyPolicyM
                 {policyLinkParts.suffix}
               </Text>
               <Text style={[styles.policyEntryDesc, { color: colors.textSecondary }]}>
-                {t(
-                  'privacy.client_policy_desc',
-                  '点击查看本地存储、直连 AI、局域网互传与系统权限完整说明'
-                )}
+                {IS_PERSONAL_BUILD
+                  ? t(
+                      'privacy.client_policy_desc_personal',
+                      '点击查看本地数据、网络请求与系统权限说明'
+                    )
+                  : t(
+                      'privacy.client_policy_desc',
+                      '点击查看本地存储、直连 AI、局域网互传与系统权限完整说明'
+                    )}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2} />

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { getHelpDocsLatteUrl } from '@baishou/shared'
 import { Button } from '@baishou/ui'
 import latteBannerMain from '@baishou/shared/assets/images/latte-banner-main.jpg'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 import styles from './LatteProfileIntro.module.css'
 
 export const LatteProfileIntro: React.FC = () => {
@@ -35,16 +36,18 @@ export const LatteProfileIntro: React.FC = () => {
           'Latte（拉提）是古老的吸血鬼贵族后裔，永恒记忆的守护者，也是白守的看板娘。\n\n她要做的事情，是帮用户把生活里值得留下的点滴记下来、想清楚、说清楚——日记、回忆、对话与总结，都是她的领域。用户累了、乱了、想不起自己走过什么路的时候，她在。\n\n名字大概是因为「品鉴起来有种拿铁的感觉」。'
         )}
       </p>
-      <div className={styles.docsAction}>
-        <Button
-          type="button"
-          variant="outlined"
-          size="small"
-          onClick={() => void window.api.shell.openExternal(getHelpDocsLatteUrl(i18n.language))}
-        >
-          {t('settings.latte_docs_link', '查看完整角色设定')}
-        </Button>
-      </div>
+      {IS_PERSONAL_BUILD ? null : (
+        <div className={styles.docsAction}>
+          <Button
+            type="button"
+            variant="outlined"
+            size="small"
+            onClick={() => void window.api.shell.openExternal(getHelpDocsLatteUrl(i18n.language))}
+          >
+            {t('settings.latte_docs_link', '查看完整角色设定')}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }

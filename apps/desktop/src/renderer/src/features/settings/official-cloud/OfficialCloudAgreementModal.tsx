@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN,
   DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION,
   parseAgreementMarkdownBlocks,
+  resolveBaiShouCloudUserAgreementMarkdown,
   type AgreementInlineRun,
   type BaiShouCloudLegalAgreementDto
 } from '@baishou/shared'
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 import { Button, Modal } from '@baishou/ui'
 import {
   invokeBaiShouCloudIpc,
@@ -52,7 +53,9 @@ export const OfficialCloudAgreementModal: React.FC<OfficialCloudAgreementModalPr
   onVersionLoaded
 }) => {
   const { t } = useTranslation()
-  const [markdown, setMarkdown] = useState(BAISHOU_CLOUD_USER_AGREEMENT_MARKDOWN)
+  const [markdown, setMarkdown] = useState(() =>
+    resolveBaiShouCloudUserAgreementMarkdown(IS_PERSONAL_BUILD)
+  )
   const [loadedVersion, setLoadedVersion] = useState(DEFAULT_BAISHOU_CLOUD_USER_AGREEMENT_VERSION)
 
   useEffect(() => {

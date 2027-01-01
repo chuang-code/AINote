@@ -9,6 +9,7 @@ import {
   isAccessTokenExpired,
   isAccessTokenExpiringSoon,
   normalizeBaiShouCloudApiBaseUrl,
+  PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE,
   resolveAccessTokenExpiresAtMs,
   resolvePersistedDekForUser,
   shouldRevokeBaiShouCloudAuth,
@@ -53,6 +54,7 @@ import {
   subscribeMobileCloudSessionChange
 } from './mobile-baishou-cloud-session.events'
 import { resolveMobileCloudDeviceName } from './mobile-baishou-cloud-device.util'
+import { IS_PERSONAL_BUILD } from '../constants/personal-build-flag'
 
 export type { MobileCloudSyncSummary, MobilePersistedCloudSession }
 export {
@@ -149,23 +151,56 @@ class MobileBaiShouCloudSessionStore {
 
   async setApiBaseUrl(
     apiBaseUrl: string,
-    options?: { forceSwitch?: boolean }
+    options?: { forceSwitch?: boolean; explicit?: boolean }
   ): Promise<BaiShouCloudSessionStateDto> {
     const cur = await this.ensureLoaded()
     if (cur.accessToken && cur.user && !options?.forceSwitch) return this.getSessionState()
     const normalized = resolveMobileCloudApiUrl(apiBaseUrl)
+    const curExplicit = cur.apiBaseUrlExplicit !== false
+    const nextExplicit = options?.explicit === true ? true : curExplicit
     if (cur.apiBaseUrl !== normalized) {
       await this.persist({
         ...cur,
         apiBaseUrl: normalized,
+        apiBaseUrlExplicit: nextExplicit,
         user: null,
         accessToken: '',
         refreshToken: '',
         accessTokenExpiresAt: null,
         dekHex: ''
       })
+    } else if (nextExplicit !== curExplicit) {
+      await this.persist({ ...cur, apiBaseUrlExplicit: nextExplicit })
     }
     return this.getSessionState()
+  }
+
+  async isApiBaseUrlExplicit(): Promise<boolean> {
+    const cur = await this.ensureLoaded()
+    return cur.apiBaseUrlExplicit !== false
+  }
+
+  /** 自用版：服务器地址未经用户显式保存前，禁止认证请求写入登录态。 */
+  async assertPersonalEndpointConfirmed(): Promise<void> {
+    if (!IS_PERSONAL_BUILD) return
+    if (await this.isApiBaseUrlExplicit()) return
+    throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+  }
+
+  /** 自用版构建判定，供调用方决定是否禁止隐式回填默认上游地址。 */
+  isPersonalBuild(): boolean {
+    return IS_PERSONAL_BUILD
+  }
+
+  /** 自用版且服务器地址未经用户显式保存：此时不得向默认上游发起任何请求。 */
+  isPersonalEndpointBlocked(): boolean {
+    return IS_PERSONAL_BUILD && this.peekCached().apiBaseUrlExplicit === false
+  }
+
+  assertPersonalEndpointConfirmedSync(): void {
+    if (this.isPersonalEndpointBlocked()) {
+      throw new Error(PERSONAL_CLOUD_ENDPOINT_REQUIRED_MESSAGE)
+    }
   }
 
   async saveAuthSession(params: {
@@ -175,6 +210,7 @@ class MobileBaiShouCloudSessionStore {
     expiresInSeconds?: number
     user: BaiShouCloudUserDto
   }): Promise<BaiShouCloudSessionStateDto> {
+    await this.assertPersonalEndpointConfirmed()
     const cur = await this.ensureLoaded()
     const nextUrl = resolveMobileCloudApiUrl(params.apiBaseUrl ?? cur.apiBaseUrl)
     const sameUser = cur.user?.id === params.user.id && cur.apiBaseUrl === nextUrl
@@ -412,6 +448,7 @@ class MobileBaiShouCloudSessionStore {
     failedAccessToken?: string,
     fetchImpl?: typeof fetch
   ): Promise<string | null> {
+    await this.assertPersonalEndpointConfirmed()
     const cur = await this.ensureLoaded()
     if (overrideBaseUrl && resolveMobileCloudApiUrl(overrideBaseUrl) !== cur.apiBaseUrl)
       throw new Error('同步服务器已切换，请重新登录')
@@ -467,6 +504,7 @@ class MobileBaiShouCloudSessionStore {
     overrideBaseUrl?: string,
     fetchImpl?: typeof fetch
   ): Promise<string> {
+    await this.assertPersonalEndpointConfirmed()
     const cur = await this.ensureLoaded()
     if (overrideBaseUrl && resolveMobileCloudApiUrl(overrideBaseUrl) !== cur.apiBaseUrl)
       throw new Error('同步服务器已切换，请重新登录')
@@ -505,6 +543,7 @@ class MobileBaiShouCloudSessionStore {
     overrideBaseUrl?: string,
     options?: { fetchImpl?: typeof fetch; timeoutMs?: number }
   ): BaiShouCloudApiClient | null {
+    this.assertPersonalEndpointConfirmedSync()
     const cur = this.peekCached()
     if (overrideBaseUrl && resolveMobileCloudApiUrl(overrideBaseUrl) !== cur.apiBaseUrl)
       throw new Error('同步服务器已切换，请重新登录')
@@ -520,6 +559,7 @@ class MobileBaiShouCloudSessionStore {
     overrideBaseUrl?: string,
     options?: { fetchImpl?: typeof fetch }
   ): BaiShouCloudApiClient {
+    this.assertPersonalEndpointConfirmedSync()
     const cur = this.peekCached()
     return buildMobileCloudApiClient({
       apiBaseUrl: overrideBaseUrl || cur.apiBaseUrl,
