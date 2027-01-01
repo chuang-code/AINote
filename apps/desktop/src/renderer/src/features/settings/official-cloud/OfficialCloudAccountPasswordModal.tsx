@@ -1,3 +1,4 @@
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 import React, { useEffect, useState } from 'react'
 import { AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +64,11 @@ export const OfficialCloudAccountPasswordModal: React.FC<
     return () => window.clearTimeout(timer)
   }, [countdown])
 
-  const effectiveMode: UpdatePwdMode = hasPassword ? mode : 'code'
+  const effectiveMode: UpdatePwdMode = IS_PERSONAL_BUILD
+    ? 'current_password'
+    : hasPassword
+      ? mode
+      : 'code'
 
   const renderEyeButton = (visible: boolean, onToggle: () => void) => {
     const label = visible
@@ -178,6 +183,10 @@ export const OfficialCloudAccountPasswordModal: React.FC<
             '当前账号尚未设置登录密码，已为你切换至邮箱验证码验证'
           )
         )
+        if (IS_PERSONAL_BUILD) {
+          reportError('请联系自建云管理员重置登录密码。')
+          return
+        }
         setMode('code')
         return
       }
@@ -213,18 +222,20 @@ export const OfficialCloudAccountPasswordModal: React.FC<
         data-testid="official-cloud-account-password-modal"
       >
         <p className={modalStyles.agreementParagraph}>
-          {hasPassword
-            ? t(
-                'official_cloud.login_pwd_change_intro',
-                '此处修改的是白守云账号登录密码（不影响你的云同步加密密码与云端日记）；修改后其他已登录设备将自动下线以保障安全。'
-              )
-            : t(
-                'official_cloud.login_pwd_set_intro',
-                '当前账号尚未设置登录密码。验证绑定邮箱后即可设置，后续可直接通过邮箱与密码登录，也可用于查看应急恢复码时的身份核验。'
-              )}
+          {IS_PERSONAL_BUILD
+            ? '请用原密码修改登录密码，新密码须符合服务器的密码策略。此操作不会更改同步加密密码。邮箱验证码重设暂不可用，忘记密码请联系管理员。'
+            : hasPassword
+              ? t(
+                  'official_cloud.login_pwd_change_intro',
+                  '此处修改的是白守云账号登录密码（不影响你的云同步加密密码与云端日记）；修改后其他已登录设备将自动下线以保障安全。'
+                )
+              : t(
+                  'official_cloud.login_pwd_set_intro',
+                  '当前账号尚未设置登录密码。验证绑定邮箱后即可设置，后续可直接通过邮箱与密码登录，也可用于查看应急恢复码时的身份核验。'
+                )}
         </p>
 
-        {hasPassword ? (
+        {IS_PERSONAL_BUILD ? null : hasPassword ? (
           <SegmentedControl<UpdatePwdMode>
             stretch
             value={mode}

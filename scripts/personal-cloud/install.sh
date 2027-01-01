@@ -18,6 +18,7 @@ cat > "$units/ainote-cloud.service" <<'EOF'
 Description=AINote personal sync
 [Service]
 ExecStart=/usr/bin/node %h/.local/lib/ainote-cloud/server.mjs serve
+Environment=AINOTE_SETUP_FILE=%t/ainote-cloud-setup-code
 EnvironmentFile=-%h/.config/ainote-cloud.env
 Restart=on-failure
 RestartSec=5
@@ -51,4 +52,15 @@ if [[ -f "$env_file" ]] && grep -Eq '^[[:space:]]*(PORT|PUBLIC_URL)=' "$env_file
   echo 'Custom PORT/PUBLIC_URL configured; check /health using the configured origin.'
 else
   curl -fsS http://127.0.0.1:3100/health
+fi
+
+echo
+echo '打开控制台完成首次设置或登录。默认地址 http://127.0.0.1:3100/ ，自定义部署请使用配置的地址。'
+code_file="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ainote-cloud-setup-code"
+if [[ -s "$code_file" ]]; then
+  echo "首次设置的初始化码保存在 $code_file"
+  if [[ -t 1 ]]; then
+    printf '初始化码（请勿分享） '
+    cat "$code_file"
+  fi
 fi

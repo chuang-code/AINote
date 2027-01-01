@@ -1,6 +1,5 @@
 import { one, all, run, token, iso } from './store.mjs'
 export const maxFile = 100 * 1024 ** 2
-const quota = 10 * 1024 ** 3
 export function check(ok, status = 400, code = 'INVALID_REQUEST', message = code) {
   if (!ok) throw Object.assign(new Error(message), { status, code })
 }
@@ -13,21 +12,44 @@ function safe(p) {
   )
   return p
 }
-export function usage(u) {
-  const active = one(
+function activeBytes(u) {
+  return one(
     "SELECT coalesce(sum(json_extract(meta,'$.sizeBytes')),0) n FROM files WHERE uid=? AND current IS NOT NULL",
     u.id
   ).n
+}
+export function usage(u) {
+  const active = activeBytes(u)
   const total = one('SELECT coalesce(sum(length(bytes)),0) n FROM versions WHERE uid=?', u.id).n
   return {
     storageUsedBytes: active,
     historyUsedBytes: total - active,
-    storageQuotaBytes: quota,
-    historyQuotaBytes: quota,
+    storageQuotaBytes: u.storage_quota,
+    historyQuotaBytes: u.history_quota,
     historyMaxVersions: u.keep,
     headRevision: u.head,
     subscriptionStatus: 'active'
   }
+}
+// A reduced limit must not prevent cleanup or affect the other storage pool.
+function checkStorage(u, before, after) {
+  check(
+    after <= Math.max(before, u.storage_quota),
+    413,
+    'STORAGE_QUOTA_EXCEEDED',
+    '文件空间不足，请释放空间或联系管理员调整配额。'
+  )
+}
+function checkGrowth(u, before) {
+  const after = usage(u)
+  checkStorage(u, before.storageUsedBytes, after.storageUsedBytes)
+  check(
+    after.historyUsedBytes <= Math.max(before.historyUsedBytes, u.history_quota),
+    413,
+    'STORAGE_QUOTA_EXCEEDED',
+    '历史版本空间不足，请清理历史版本或联系管理员调整配额。'
+  )
+  return after
 }
 export function saveKey(u, b) {
   const prev = JSON.parse(u.envelope)
@@ -219,6 +241,9 @@ export function sync(route, u, b, q, device, link) {
         (!clientContentHash || /^[a-f0-9]{64}$/.test(clientContentHash)) &&
         (!clientMtimeMs || Number.isFinite(clientMtimeMs))
     )
+    const active = activeBytes(u)
+    const previous = f?.current ? JSON.parse(f.meta).sizeBytes : 0
+    checkStorage(u, active, active - previous + sizeBytes)
     const id = token(),
       expires = Date.now() + 300000
     check(one('SELECT count(*) n FROM pending WHERE uid=?', uid).n < 100, 429, 'UPLOAD_LIMIT')
@@ -255,15 +280,11 @@ export function sync(route, u, b, q, device, link) {
     check(pending?.bytes, 404, 'UPLOAD_SESSION_NOT_FOUND')
     const p = pending.path
     check((current(uid, p)?.changed ?? 0) === pending.base, 409, 'SYNC_REVISION_CONFLICT')
+    const before = usage(u)
     advance()
     const revision = publish(p, pending.bytes, JSON.parse(pending.meta))
     run('DELETE FROM pending WHERE id=?', pending.id)
-    const stats = usage(u)
-    check(
-      stats.storageUsedBytes <= quota && stats.historyUsedBytes <= quota,
-      413,
-      'STORAGE_QUOTA_EXCEEDED'
-    )
+    const stats = checkGrowth(u, before)
     return { ...stats, filePath: p, revision }
   }
   if (route === 'POST delete') {
@@ -271,8 +292,10 @@ export function sync(route, u, b, q, device, link) {
       f = current(uid, p)
     check(f?.current, 404, 'SYNC_FILE_NOT_FOUND')
     if (b.expectedRevision !== undefined) expectRev(f, b.expectedRevision)
+    const before = usage(u)
     advance()
     tombstone(p)
+    checkGrowth(u, before)
     return { deleted: true, filePath: p, headRevision: u.head }
   }
   if (route === 'POST rename' || route === 'POST rename-prefix') {
@@ -287,6 +310,7 @@ export function sync(route, u, b, q, device, link) {
           uid,
           old
         )
+    const before = usage(u)
     if (paths.length) advance()
     const files = paths.map(({ path }) => {
       const f = current(uid, path),
@@ -302,7 +326,7 @@ export function sync(route, u, b, q, device, link) {
         revision: publish(next, bytes, JSON.parse(f.meta))
       }
     })
-    check(usage(u).historyUsedBytes <= quota, 413, 'STORAGE_QUOTA_EXCEEDED')
+    checkGrowth(u, before)
     return {
       headRevision: u.head,
       ...(single

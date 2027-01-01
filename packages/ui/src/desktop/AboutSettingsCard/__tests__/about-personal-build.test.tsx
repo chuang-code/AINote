@@ -64,6 +64,7 @@ describe('desktop AboutSettingsCard personal build', () => {
     expect(screen.queryByTestId('official-legal-section')).toBeNull()
     expect(screen.getByText('自用版说明')).toBeTruthy()
     expect(screen.getByText('狐信科技 (Foxletters)')).toBeTruthy()
+    expect(screen.getByText('个人版维护：chuang')).toBeTruthy()
     expect(screen.getByText('AGPL v3.0')).toBeTruthy()
     expect(screen.getByText('导出到桌面')).toBeTruthy()
     expect(screen.getByText('复制到剪贴板')).toBeTruthy()

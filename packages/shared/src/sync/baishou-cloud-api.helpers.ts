@@ -198,6 +198,7 @@ export async function fetchBaiShouCloudWithTimeout(
     method,
     headers,
     signal: controller.signal,
+    redirect: 'error',
     ...(body !== undefined ? { body: JSON.stringify(body) } : {})
   }
   const runFetch = async (): Promise<Response> => {
@@ -462,17 +463,30 @@ export async function executeBaiShouCloudApiRequest<T>(params: {
   return unwrapBaiShouCloudEnvelope(json)
 }
 
+// Only canonical RFC 1918 literals. Do not trust DNS names or alternate IPv4 spellings.
+export function isLanHttpEndpoint(base: string): boolean {
+  const match = /^http:\/\/(\d+\.\d+\.\d+\.\d+)(?::\d+)?$/i.exec(base)
+  if (!match) return false
+  const parts = match[1].split('.')
+  if (parts.some((part) => String(Number(part)) !== part || Number(part) > 255)) return false
+  const [a, b] = parts.map(Number)
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+}
+
 export function validateCloudEndpoint(rawUrl?: string | null): string {
   const base = normalizeBaiShouCloudApiBaseUrl(rawUrl)
   if (/^https?:\/\/[^/?#@\\\s]+$/i.test(base)) {
     try {
       const url = new URL(base)
-      if (url.hostname && (url.protocol === 'https:' || isLoopbackCloudEndpoint(base))) {
+      if (
+        url.hostname &&
+        (url.protocol === 'https:' || isLoopbackCloudEndpoint(base) || isLanHttpEndpoint(base))
+      ) {
         return url.origin
       }
     } catch {
       // Show the same actionable message for invalid ports and hosts.
     }
   }
-  throw new Error('请输入 HTTPS 服务器地址，本机可使用 http://127.0.0.1:3100')
+  throw new Error('公网请使用 HTTPS，HTTP 仅支持本机和局域网私有 IPv4 地址')
 }

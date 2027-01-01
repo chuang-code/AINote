@@ -1,3 +1,4 @@
+import { IS_PERSONAL_BUILD } from '../../constants/personal-build-flag'
 import React, { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { CircleAlert, Eye, EyeOff } from 'lucide-react-native'
@@ -75,7 +76,11 @@ export const OfficialCloudMobileAccountPasswordModal: React.FC<
     return () => clearTimeout(timer)
   }, [countdown])
 
-  const effectiveMode: UpdatePwdMode = hasPassword ? mode : 'code'
+  const effectiveMode: UpdatePwdMode = IS_PERSONAL_BUILD
+    ? 'current_password'
+    : hasPassword
+      ? mode
+      : 'code'
 
   const renderEyeSlot = (shown: boolean, onToggle: () => void) => (
     <TouchableOpacity
@@ -191,6 +196,10 @@ export const OfficialCloudMobileAccountPasswordModal: React.FC<
             '当前账号尚未设置登录密码，已为你切换至邮箱验证码验证'
           )
         )
+        if (IS_PERSONAL_BUILD) {
+          reportError('请联系自建云管理员重置登录密码。')
+          return
+        }
         setMode('code')
         return
       }
@@ -221,18 +230,20 @@ export const OfficialCloudMobileAccountPasswordModal: React.FC<
           nestedScrollEnabled
         >
           <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-            {hasPassword
-              ? t(
-                  'official_cloud.login_pwd_change_intro',
-                  '此处修改的是白守云账号登录密码（不影响你的云同步加密密码与云端日记）；修改后其他已登录设备将自动下线以保障安全。'
-                )
-              : t(
-                  'official_cloud.login_pwd_set_intro',
-                  '当前账号尚未设置登录密码。验证绑定邮箱后即可设置，后续可直接通过邮箱与密码登录，也可用于查看应急恢复码时的身份核验。'
-                )}
+            {IS_PERSONAL_BUILD
+              ? '请用原密码修改登录密码，新密码须符合服务器的密码策略。此操作不会更改同步加密密码。邮箱验证码重设暂不可用，忘记密码请联系管理员。'
+              : hasPassword
+                ? t(
+                    'official_cloud.login_pwd_change_intro',
+                    '此处修改的是白守云账号登录密码（不影响你的云同步加密密码与云端日记）；修改后其他已登录设备将自动下线以保障安全。'
+                  )
+                : t(
+                    'official_cloud.login_pwd_set_intro',
+                    '当前账号尚未设置登录密码。验证绑定邮箱后即可设置，后续可直接通过邮箱与密码登录，也可用于查看应急恢复码时的身份核验。'
+                  )}
           </Text>
 
-          {hasPassword ? (
+          {IS_PERSONAL_BUILD ? null : hasPassword ? (
             <SegmentedControl<UpdatePwdMode>
               value={mode}
               onChange={(nextMode) => {

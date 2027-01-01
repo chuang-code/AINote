@@ -460,5 +460,5 @@ export {
   type BaiShouCloudSseMessage
 } from './sync/baishou-cloud-sse.util'
 
-export { validateCloudEndpoint } from './sync/baishou-cloud-api.helpers'
+export { isLanHttpEndpoint, validateCloudEndpoint } from './sync/baishou-cloud-api.helpers'
 export * from './sync/cloud-journal-media'

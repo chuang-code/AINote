@@ -21,7 +21,13 @@ function runIsolatedInstaller(t, config) {
   }
   const result = spawnSync('bash', [join(import.meta.dirname, 'install.sh')], {
     cwd: import.meta.dirname,
-    env: { ...process.env, HOME: home, PATH: bin + ':' + process.env.PATH, TEST_LOG: log },
+    env: {
+      ...process.env,
+      HOME: home,
+      XDG_RUNTIME_DIR: root,
+      PATH: bin + ':' + process.env.PATH,
+      TEST_LOG: log
+    },
     encoding: 'utf8'
   })
   assert.equal(result.status, 0, result.stderr || result.stdout)
@@ -42,6 +48,7 @@ test(
   (t) => {
     const result = runIsolatedInstaller(t, 'PORT=3117\nAINOTE_DATA=/isolated/cloud-data\n')
     const environment = 'EnvironmentFile=-%h/.config/ainote-cloud.env'
+    assert.match(result.service, /AINOTE_SETUP_FILE=%t\/ainote-cloud-setup-code/)
     assert.ok(result.service.includes(environment))
     assert.ok(result.backup.includes(environment))
     assert.match(result.web, /AINote Cloud/)

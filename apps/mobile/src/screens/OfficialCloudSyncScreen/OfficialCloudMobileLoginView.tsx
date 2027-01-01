@@ -1,3 +1,4 @@
+import { IS_PERSONAL_BUILD } from '../../constants/personal-build-flag'
 import React, { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Cloud, Eye, EyeOff } from 'lucide-react-native'
@@ -257,15 +258,24 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
                       )}
                 </Text>
               </View>
-              <SegmentedControl<LoginTabMode>
-                value={mode}
-                onChange={handleSelectTab}
-                options={[
-                  { value: 'password', label: t('official_cloud.tab_password_login', '密码登录') },
-                  { value: 'code', label: t('official_cloud.tab_code_login', '验证码登录') },
-                  { value: 'register', label: t('official_cloud.tab_register', '注册账号') }
-                ]}
-              />
+              {IS_PERSONAL_BUILD ? (
+                <Text style={[styles.caption, { color: colors.textSecondary }]}>
+                  请使用自建云账号和密码登录。忘记密码请联系管理员。
+                </Text>
+              ) : (
+                <SegmentedControl<LoginTabMode>
+                  value={mode}
+                  onChange={handleSelectTab}
+                  options={[
+                    {
+                      value: 'password',
+                      label: t('official_cloud.tab_password_login', '密码登录')
+                    },
+                    { value: 'code', label: t('official_cloud.tab_code_login', '验证码登录') },
+                    { value: 'register', label: t('official_cloud.tab_register', '注册账号') }
+                  ]}
+                />
+              )}
             </>
           )}
 
@@ -275,7 +285,6 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
             placeholder={t('official_cloud.label_email', '邮箱地址')}
             colors={colors}
           />
-
           {mode === 'password' && (
             <Input
               value={password}
@@ -367,7 +376,7 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
               >
                 {t('official_cloud.btn_back_to_login', '返回登录')}
               </Button>
-            ) : mode !== 'register' ? (
+            ) : !IS_PERSONAL_BUILD && mode !== 'register' ? (
               <Button
                 variant="outline"
                 size="md"
@@ -396,7 +405,6 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
                   : t('official_cloud.btn_submit_login', '登录')}
             </Button>
           </View>
-
           <View style={styles.agreeRow}>
             <Checkbox
               selected={agreed}
@@ -417,7 +425,6 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
               </Text>
             </View>
           </View>
-
           <OfficialCloudMobileLoginDevEndpoint
             initialApiBaseUrl={initialApiBaseUrl}
             colors={colors}
@@ -426,9 +433,7 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
           />
         </View>
       </View>
-
       <OfficialCloudMobileHeroSection colors={colors} />
-
       <OfficialCloudMobileAgreementPromptModal
         visible={pendingAgreeAction !== null && !agreementVisible}
         colors={colors}
@@ -436,7 +441,6 @@ export const OfficialCloudMobileLoginView: React.FC<OfficialCloudMobileLoginView
         onOpenFullAgreement={() => setAgreementVisible(true)}
         onConfirmAgree={handleConfirmAgreementPrompt}
       />
-
       <OfficialCloudMobileAgreementModal
         visible={agreementVisible}
         apiBaseUrl={effectiveUrl}

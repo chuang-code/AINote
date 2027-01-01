@@ -202,6 +202,7 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
               <span className="about-license-subtitle">
                 {t('about.copyright_statement', 'Copyright © 2026')}
               </span>
+              {personalBuild && <span className="about-license-subtitle">个人版维护：chuang</span>}
             </div>
           </div>
         </section>

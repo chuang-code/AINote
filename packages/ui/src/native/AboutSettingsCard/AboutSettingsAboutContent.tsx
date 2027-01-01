@@ -138,6 +138,13 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
         >
           {t('about.copyright_statement', 'Copyright © 2026')}
         </Text>
+        {personalBuild && (
+          <Text
+            style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
+          >
+            个人版维护：chuang
+          </Text>
+        )}
       </View>
 
       <Pressable onPress={() => Linking.openURL('https://www.gnu.org/licenses/agpl-3.0.html')}>

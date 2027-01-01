@@ -3,28 +3,142 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <title>AINote Cloud · 管理控制台</title>
+    <script src="/app.js"></script>
     <link rel="stylesheet" href="/style.css" />
-    <script src="/app.js" defer></script>
   </head>
   <body>
-    <div class="app-shell">
+    <main id="login-view" class="login-layout">
+      <div class="theme-picker" role="group" aria-label="外观模式">
+        <button type="button" data-theme-choice="light" title="浅色" aria-label="浅色">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+            />
+          </svg>
+          <span>浅色</span>
+        </button>
+        <button type="button" data-theme-choice="dark" title="深色" aria-label="深色">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
+          </svg>
+          <span>深色</span>
+        </button>
+        <button type="button" data-theme-choice="system" title="跟随系统" aria-label="跟随系统">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="3.5" width="20" height="14" rx="2" />
+            <path d="M12 17.5V21M8 21h8" />
+          </svg>
+          <span>跟随系统</span>
+        </button>
+      </div>
+      <form id="login-form" class="login-card">
+        <div class="auth-brand">
+          <span class="brand-mark" aria-hidden="true"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6.5 19a5 5 0 0 1-.7-9.95 6.5 6.5 0 0 1 12.55.5A4.8 4.8 0 0 1 18 19H6.5Z M9 14l3-3 3 3M12 11v8"
+              /></svg></span
+          >AINote Cloud
+        </div>
+        <h1>正在连接自建云</h1>
+        <p class="muted" id="login-hint" role="status">正在检查账号状态…</p>
+        <noscript>请启用 JavaScript 后重新加载控制台。</noscript>
+        <div id="credentials" hidden>
+          <div id="code-field" hidden>
+            <label for="setup-code">初始化码</label>
+            <input
+              id="setup-code"
+              autocomplete="one-time-code"
+              placeholder="见服务器安装输出"
+              disabled
+            />
+          </div>
+          <label for="email">邮箱地址</label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="username"
+            placeholder="name@example.com"
+            required
+          />
+          <label for="password">登录密码</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+          <div id="repeat-field" hidden>
+            <label for="repeat-password">确认登录密码</label>
+            <input
+              id="repeat-password"
+              type="password"
+              autocomplete="new-password"
+              maxlength="128"
+              required
+              disabled
+            />
+          </div>
+          <label class="remember-choice" for="remember-login">
+            <input
+              type="checkbox"
+              id="remember-login"
+              autocomplete="off"
+              aria-describedby="remember-note"
+            />
+            记住登录状态
+          </label>
+          <p id="remember-note">在此浏览器保持登录 30 天。共用设备请勿勾选。</p>
+        </div>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button class="button primary full" type="submit" disabled>连接中…</button>
+        <p class="form-foot" id="login-origin"></p>
+      </form>
+    </main>
+    <div class="app-shell" hidden>
       <aside class="sidebar">
-        <a class="brand" href="/" aria-label="AINote Cloud 首页">
-          <span class="brand-mark" aria-hidden="true">A</span>
+        <button class="brand" type="button" data-view="overview" aria-label="AINote Cloud 首页">
+          <span class="brand-mark" aria-hidden="true"
+            ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6.5 19a5 5 0 0 1-.7-9.95 6.5 6.5 0 0 1 12.55.5A4.8 4.8 0 0 1 18 19H6.5Z M9 14l3-3 3 3M12 11v8"
+              /></svg
+          ></span>
           <span><strong>AINote Cloud</strong><small>自建云控制台</small></span>
-        </a>
+        </button>
         <p class="nav-label">管理</p>
         <nav aria-label="主导航" class="navigation">
           <button class="nav-item active" type="button" data-view="overview" aria-current="page">
-            <span aria-hidden="true">◫</span>概览
+            <span aria-hidden="true"
+              ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" /></svg></span
+            >概览
           </button>
           <button class="nav-item" type="button" data-view="devices">
-            <span aria-hidden="true">▣</span>设备管理
+            <span aria-hidden="true"
+              ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M10 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2M8 17v4m-3 0h6 M15 10h6a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1 M18 19h.1"
+                /></svg></span
+            >设备管理
           </button>
           <button class="nav-item" type="button" data-view="account">
-            <span aria-hidden="true">◉</span>账号设置
+            <span aria-hidden="true"
+              ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 6 0 0 1 16 0" /></svg></span
+            >账号设置
+          </button>
+          <button class="nav-item" id="admin-nav" type="button" data-view="admin" hidden>
+            <span aria-hidden="true"
+              ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 20a7 5 0 0 1 14 0 M16 4a4 4 0 0 1 0 8 M18 15q4 1 4 5"
+                /></svg></span
+            >账号管理
           </button>
         </nav>
         <div class="sidebar-foot">
@@ -42,46 +156,6 @@
           </div>
         </header>
         <div class="content">
-          <section id="login-view" class="login-layout" hidden>
-            <div class="welcome-copy">
-              <span class="eyebrow">YOUR CLOUD, YOUR SPACE</span>
-              <h1>欢迎回来</h1>
-              <p>在这里查看自建云的运行状态，管理你的账号和已连接设备。</p>
-              <div class="welcome-note">
-                <span aria-hidden="true">◇</span>
-                <div>
-                  <strong>为自己的数据留一方空间</strong>
-                  <p>使用你在自建服务上创建的账号登录。</p>
-                </div>
-              </div>
-            </div>
-            <form id="login-form" class="login-card">
-              <div class="card-kicker">账号登录</div>
-              <h2>登录控制台</h2>
-              <p class="muted">登录后查看账号信息与设备。</p>
-              <label for="email">邮箱地址</label
-              ><input
-                id="email"
-                type="email"
-                autocomplete="username"
-                placeholder="name@example.com"
-                required
-              />
-              <label for="password">登录密码</label
-              ><input
-                id="password"
-                type="password"
-                autocomplete="current-password"
-                placeholder="输入你的登录密码"
-                required
-              />
-              <p id="login-error" class="error" role="alert" hidden></p>
-              <button class="button primary full" type="submit">
-                登录 <span aria-hidden="true">→</span>
-              </button>
-              <p class="form-foot">账号由服务管理员在服务器上创建。</p>
-            </form>
-          </section>
           <section id="overview-view" class="view" hidden>
             <div class="page-heading">
               <div>
@@ -90,14 +164,77 @@
                 <p>你好，<span data-account-email>—</span>。这里是你的自建云状态。</p>
               </div>
               <button class="button secondary" type="button" data-refresh>
-                ↻ <span>刷新数据</span>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7" />
+                </svg>
+                <span>刷新数据</span>
               </button>
             </div>
             <div id="overview-error" class="error banner" role="alert" hidden></div>
+            <section id="server-summary" hidden aria-label="服务器总览">
+              <div id="summary-error" class="error banner" role="alert" hidden></div>
+              <div id="summary-data" hidden>
+                <article class="disk-panel">
+                  <div class="disk-title">
+                    <h2>服务器磁盘</h2>
+                    <span id="disk-percent"></span>
+                  </div>
+                  <div id="disk-data">
+                    <dl class="disk-values">
+                      <div>
+                        <dt>总容量</dt>
+                        <dd id="disk-total">—</dd>
+                      </div>
+                      <div>
+                        <dt>已用空间</dt>
+                        <dd id="disk-used">—</dd>
+                      </div>
+                      <div>
+                        <dt>剩余可用</dt>
+                        <dd id="disk-available">—</dd>
+                      </div>
+                    </dl>
+                    <div class="disk-track" aria-hidden="true">
+                      <i id="disk-meter"></i><i id="reserved-meter"></i>
+                    </div>
+                    <p>
+                      统计数据目录所在文件系统，包含其他程序占用。系统保留
+                      <span id="disk-reserved">—</span>。
+                    </p>
+                  </div>
+                  <p id="disk-error" hidden>暂时无法读取磁盘信息，请稍后刷新。</p>
+                </article>
+                <div class="stats-grid summary-cards">
+                  <article class="stat-card">
+                    <div class="stat-head">全部账号存储合计</div>
+                    <strong id="all-used">—</strong>
+                    <p>当前文件 <span id="all-files">—</span></p>
+                    <p>历史版本 <span id="all-history">—</span></p>
+                  </article>
+                  <article class="stat-card">
+                    <div class="stat-head">账号总数</div>
+                    <strong id="all-users">—</strong>
+                    <p id="user-breakdown"></p>
+                    <button class="inline-link" type="button" data-view="admin">管理账号 →</button>
+                  </article>
+                  <article class="stat-card">
+                    <div class="stat-head">已授权设备总数</div>
+                    <strong id="all-devices">—</strong>
+                    <p id="all-sessions"></p>
+                    <p>按设备 ID 去重，含网页端</p>
+                  </article>
+                </div>
+              </div>
+              <h2>我的账号</h2>
+            </section>
             <div class="stats-grid">
               <article class="stat-card">
                 <div class="stat-head">
-                  <span>当前文件占用</span><span class="stat-icon">▤</span>
+                  <span>当前文件占用</span
+                  ><span class="stat-icon"
+                    ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 7l3-4h12l3 4v12H3zM3 11h18M7 15h.1m3 0h.1" /></svg
+                  ></span>
                 </div>
                 <strong id="storage-used">—</strong>
                 <p>配额 <span id="storage-quota">—</span></p>
@@ -105,7 +242,11 @@
               </article>
               <article class="stat-card">
                 <div class="stat-head">
-                  <span>历史版本占用</span><span class="stat-icon warm">◷</span>
+                  <span>历史版本占用</span
+                  ><span class="stat-icon warm"
+                    ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 2-6L3 8M3 3v5h5m4 0v5l3 2" /></svg
+                  ></span>
                 </div>
                 <strong id="history-used">—</strong>
                 <p>配额 <span id="history-quota">—</span></p>
@@ -113,7 +254,13 @@
               </article>
               <article class="stat-card">
                 <div class="stat-head">
-                  <span>已授权设备</span><span class="stat-icon purple">▣</span>
+                  <span>已授权设备</span
+                  ><span class="stat-icon purple"
+                    ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M10 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2M8 17v4m-3 0h6 M15 10h6a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1 M18 19h.1"
+                      /></svg
+                  ></span>
                 </div>
                 <strong id="device-count">—</strong>
                 <p>账号下的设备会话</p>
@@ -149,7 +296,10 @@
                 </dl>
               </article>
               <article class="panel note-panel">
-                <span class="note-icon">◇</span><span class="eyebrow">YOUR DATA</span>
+                <span class="note-icon"
+                  ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6" /></svg></span
+                ><span class="eyebrow">YOUR DATA</span>
                 <h2>数据由你掌握</h2>
                 <p>
                   文件和历史记录保存在你连接的自建服务器中。请定期备份服务端数据，并妥善保管同步主密码和恢复密钥。
@@ -163,10 +313,13 @@
               <div>
                 <span class="eyebrow">DEVICES</span>
                 <h1>设备管理</h1>
-                <p>查看并管理登录此账号的设备会话。</p>
+                <p id="devices-scope">查看并管理登录此账号的设备会话。</p>
               </div>
               <button class="button secondary" type="button" data-refresh>
-                ↻ <span>刷新列表</span>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7" />
+                </svg>
+                <span>刷新列表</span>
               </button>
             </div>
             <div id="devices-error" class="error banner" role="alert" hidden></div>
@@ -174,12 +327,166 @@
               <div class="panel-heading">
                 <div>
                   <h2>已授权设备</h2>
-                  <p class="muted">移除设备会结束它的登录会话。</p>
+                  <p class="muted">
+                    保持连接、正在传输或最近 2 分钟有请求的会话显示为在线。每 30 秒刷新一次。
+                  </p>
                 </div>
                 <span class="count-pill" id="devices-total">—</span>
               </div>
+              <div id="device-filters">
+                <select id="device-account" aria-label="按账号筛选设备" hidden>
+                  <option value="">全部账号</option>
+                </select>
+                <input
+                  id="device-search"
+                  type="search"
+                  placeholder="搜索账号、设备名称或系统"
+                  aria-label="搜索账号、设备名称或系统"
+                  autocomplete="off"
+                />
+                <button type="button" id="revoke-all" class="danger-button" disabled hidden>
+                  全部强制下线
+                </button>
+              </div>
+              <p id="device-result" role="status" hidden></p>
               <div id="devices-list" class="device-list"></div>
             </article>
+          </section>
+          <section id="admin-view" class="view" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">USERS</span>
+                <h1>账号管理</h1>
+                <p>管理登录权限，分别设置各账号的文件和历史版本配额。</p>
+              </div>
+              <button class="button primary" type="button" id="add-user">新增账号</button>
+            </div>
+            <details class="panel policy-panel">
+              <summary>登录密码策略 <span id="policy-summary"></span></summary>
+              <form id="policy-form">
+                <p class="muted">
+                  适用于所有账号的新登录密码。已有密码继续有效，不影响同步主密码。
+                </p>
+                <label for="policy-length">最短长度（8–128 位）</label>
+                <input id="policy-length" type="number" min="8" max="128" step="1" required />
+                <div class="policy-options">
+                  <label><input type="checkbox" id="policy-letters" />要求英文字母</label>
+                  <label><input type="checkbox" id="policy-digits" />要求数字</label>
+                  <label><input type="checkbox" id="policy-symbols" />要求特殊字符</label>
+                </div>
+                <button class="button primary" type="submit">保存策略</button>
+                <p id="policy-result" role="status" hidden></p>
+              </form>
+            </details>
+            <p id="admin-result" role="status" hidden></p>
+            <article class="panel">
+              <div class="panel-heading">
+                <h2>全部账号 <span class="count-pill" id="users-total"></span></h2>
+                <button class="button secondary" type="button" id="reload-users">刷新列表</button>
+              </div>
+              <p id="users-error" role="alert" hidden></p>
+              <div class="device-list" id="users-list"></div>
+            </article>
+            <dialog id="action-dialog" aria-labelledby="action-title">
+              <form id="action-form">
+                <h2 id="action-title"></h2>
+                <strong id="action-email"></strong>
+                <p id="action-warning"></p>
+                <div id="delete-check" hidden>
+                  <label for="delete-email">输入上方完整邮箱，确认永久删除</label>
+                  <input
+                    id="delete-email"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    required
+                    disabled
+                  />
+                </div>
+                <p id="action-error" role="alert" hidden></p>
+                <div class="dialog-actions">
+                  <button type="button" class="button secondary" id="action-cancel" autofocus>
+                    取消
+                  </button>
+                  <button type="submit" class="button primary" id="action-submit"></button>
+                </div>
+              </form>
+            </dialog>
+            <dialog id="user-dialog" aria-labelledby="user-title">
+              <form id="user-form">
+                <h2 id="user-title">新增账号</h2>
+                <label for="user-email">邮箱地址</label>
+                <input
+                  id="user-email"
+                  type="email"
+                  autocomplete="off"
+                  required
+                  maxlength="254"
+                  placeholder="name@example.com"
+                />
+                <fieldset id="user-password-fields">
+                  <label for="user-password">新登录密码</label>
+                  <input
+                    id="user-password"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                    data-new-password
+                    maxlength="128"
+                  />
+                  <label for="user-confirm">确认登录密码</label>
+                  <input
+                    id="user-confirm"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                    data-new-password
+                    maxlength="128"
+                  />
+                  <p class="form-hint"><span data-policy-hint></span></p>
+                  <p id="reset-warning" hidden>
+                    重置后，该用户的所有设备都需重新登录。同步主密码和文件不变。
+                  </p>
+                </fieldset>
+                <fieldset id="quota-fields">
+                  <div class="quota-inputs">
+                    <div>
+                      <label for="file-limit">文件配额（GB）</label>
+                      <input
+                        id="file-limit"
+                        type="number"
+                        step="any"
+                        min="0"
+                        required
+                        inputmode="decimal"
+                      />
+                      <small id="file-used"></small>
+                    </div>
+                    <div>
+                      <label for="history-limit-input">历史版本配额（GB）</label>
+                      <input
+                        id="history-limit-input"
+                        type="number"
+                        step="any"
+                        min="0"
+                        required
+                        inputmode="decimal"
+                      />
+                      <small id="history-space-used"></small>
+                    </div>
+                  </div>
+                  <p class="form-hint">请输入大于 0 的数值，可填小数。1 GB 等于 1024 MB。</p>
+                  <p id="quota-warning" role="status" hidden>
+                    新配额低于已用空间。已有数据会保留，超额项目不能继续增加用量。
+                  </p>
+                </fieldset>
+                <p id="user-error" role="alert" hidden></p>
+                <div class="dialog-actions">
+                  <button class="button secondary" type="button" id="user-cancel">取消</button>
+                  <button class="button primary" type="submit" id="user-submit">创建账号</button>
+                </div>
+              </form>
+            </dialog>
           </section>
           <section id="account-view" class="view" hidden>
             <div class="page-heading">
@@ -198,6 +505,10 @@
                   </div>
                 </div>
                 <dl class="detail-list">
+                  <div>
+                    <dt>角色</dt>
+                    <dd id="my-role"></dd>
+                  </div>
                   <div>
                     <dt>邮箱</dt>
                     <dd data-account-email>—</dd>
@@ -230,7 +541,7 @@
                   id="new-password"
                   type="password"
                   autocomplete="new-password"
-                  minlength="16"
+                  data-new-password
                   maxlength="128"
                   required
                 /><label for="confirm-password">确认新密码</label
@@ -238,11 +549,11 @@
                   id="confirm-password"
                   type="password"
                   autocomplete="new-password"
-                  minlength="16"
+                  data-new-password
                   maxlength="128"
                   required
                 />
-                <p class="form-hint">请输入 16–128 位登录密码。此操作不会修改同步主密码。</p>
+                <p class="form-hint"><span data-policy-hint></span> 此操作不会修改同步主密码。</p>
                 <p id="password-message" role="status" hidden></p>
                 <button class="button primary" type="submit">更新登录密码</button>
               </form>

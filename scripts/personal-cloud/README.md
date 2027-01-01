@@ -12,19 +12,11 @@
 
 ```powershell
 wsl.exe -d Ubuntu-26.04 -- bash scripts/personal-cloud/install.sh
-wsl.exe -d Ubuntu-26.04
 ```
 
-在 Ubuntu 终端创建自己的本地账号，密码长度为 16 至 128 位。不要将密码写入脚本。
+在浏览器打开 `http://127.0.0.1:3100/`。首次设置时填写邮箱格式的登录名，输入并确认 12–128 位密码（默认），点击「创建并登录」。配置 HTTPS 或局域网访问时还需填写安装终端显示的初始化码。已有账号直接登录。首个账号自动成为管理员，在「账号管理」中可以新增普通用户和重置其登录密码。旧版升级前请先查看部署文档中的管理员指定方法，尤其是最早建号的用户为测试账号时。
 
-```bash
-read -rsp '登录密码 ' pw
-printf '%s' "$pw" | node ~/.local/lib/ainote-cloud/server.mjs create owner@ainote.local
-unset pw
-exit
-```
-
-回到 PowerShell，在仓库根目录执行 `./scripts/personal-cloud/connect.ps1 -Android`。接着在两端选择自建地址，按下文第 5 步登录。手动建号不会生成 owner.dpapi，直接使用刚设置的登录密码。仓库不包含本机账号、联调凭据或密钥。
+在仓库根目录执行 `./scripts/personal-cloud/connect.ps1 -Android`，然后在两端选择自建地址，使用刚设置的账号密码。网页建号不会生成 owner.dpapi。
 
 ## 已有开发环境
 
@@ -32,7 +24,7 @@ exit
 
 1. 先做好两端本地库的独立备份，确认原 OSS 已完成同步。保留原安装目录和 OSS 配置。不要让 OSS 和新服务同时自动写同一库。建议先在空测试库试用，迁移时选资料完整的一端作为首次上传端，核对首次同步清单，再接另一端。不要把首次同步中的删除或冲突直接当成正常结果。
 2. Windows 运行 `Cloud-Preview\Windows\win-unpacked\BaiShou-Personal.exe`，保留同目录全部文件。Android 自用版为 `Cloud-Preview\BaiShou-Personal-Cloud.apk`，沿用 com.ainote.personal 和 2.2.0 的签名、版本号及数据目录。请勿卸载原应用清数据。手机已装的 com.ainote.cloudlab 是独立联调版，只用于虚构账号，目录互不相同。
-3. 以下命令唤起 WSL 并建立 USB 反向转发。手机需保持 USB 调试已授权，拔插、手机或电脑重启后重新执行。仅 Windows 使用时省略 -Android。电脑休眠、WSL 退出或手机断开 USB 后无法联机。本次未开放局域网或公网。
+3. 以下命令唤起 WSL 并建立 USB 反向转发。手机需保持 USB 调试已授权，拔插、手机或电脑重启后重新执行。仅 Windows 使用时省略 -Android。电脑休眠、WSL 退出或手机断开 USB 后无法联机。启用局域网访问后，同一可信 Wi-Fi 下也可以直接使用电脑的内网地址（例如 http://192.168.1.20:3100），无需 USB 转发，详见部署文档。
 
 ```powershell
 .\BaiShou\scripts\personal-cloud\connect.ps1 -Android
@@ -51,7 +43,7 @@ exit
 
 服务使用 Ubuntu 自带 Node 22.22.1 的 node:sqlite，运行时会有实验性模块提示。SQLite 使用 WAL 和完整同步写入。每个账号的文件、历史、密钥信封、设备会话分开存储。客户端加密正文和附件，服务端仍可见账号、设备、文件路径、大小和修改时间。登录密码用 scrypt 保存，令牌仅保存摘要。上传完成前检查大小、SHA-256 和目标修订。下载链接有效期 5 分钟，设备会话失效后不能继续使用。历史默认按文件保留 10 版含当前版，可调整。单文件密文上限 100 MiB，在线文件和历史各 10 GiB。以本机磁盘可用空间为准。
 
-仅支持管理员本地建号、密码登录、密码验证、修改密码、密钥信封、设备管理和同步相关接口。界面沿用上游，一些套餐、月流量和历史天数展示不适用。未提供短信邮件验证码、在线注册、支付、订阅和官方客服等服务。联网模型和插件仍遵循各自配置，自建同步不改变它们的请求去向。客户端还支持 HTTPS 域名根地址，不支持子路径。本部署限本机与 USB 联调，未做公网安全审计、大库压力或长期稳定性验证。
+仅支持管理员本地建号、密码登录、密码验证、修改密码、密钥信封、设备管理和同步相关接口。界面沿用上游，一些套餐、月流量和历史天数展示不适用。未提供短信邮件验证码、在线注册、支付、订阅和官方客服等服务。联网模型和插件仍遵循各自配置，自建同步不改变它们的请求去向。客户端还支持 HTTPS 域名根地址，不支持子路径。本部署支持本机、USB 和已配置的专用 WLAN，未做公网安全审计、大库压力或长期稳定性验证。
 
 ```powershell
 wsl.exe -d Ubuntu-26.04 -- systemctl --user status ainote-cloud --no-pager
@@ -63,7 +55,7 @@ wsl.exe -d Ubuntu-26.04 -- bash BaiShou/scripts/personal-cloud/install.sh
 
 最后一条用于更新服务代码并重启，现有部署无需重复执行。运行文件在 `~/.local/lib/ainote-cloud`，数据库为 `~/.local/share/ainote-cloud/cloud.sqlite`。每日定时备份保留最近 7 份，含手工备份。备份路径为同目录 backups，移除会话和未完成上传，并执行 integrity_check。WSL 不运行时无法实时备份。请定期将完整 .sqlite 备份复制到另一块磁盘并保护访问权限，留意空间占用。联调专用 lab-login、lab-sync 文件仅包含随机测试凭据，不属于自用账号。
 
-在 Ubuntu 终端添加账号时用以下命令，密码长度 16 至 128 位。管理员需要重置登录密码时把 create 改为 reset，此操作撤销该账号所有会话，不能恢复同步主密码。
+在 Ubuntu 终端添加账号时用以下命令，密码遵循「账号管理 → 登录密码策略」中的设置，默认 12 至 128 位。管理员需要重置登录密码时把 create 改为 reset，此操作撤销该账号所有会话，不能恢复同步主密码。
 
 ```bash
 read -rsp '登录密码 ' pw

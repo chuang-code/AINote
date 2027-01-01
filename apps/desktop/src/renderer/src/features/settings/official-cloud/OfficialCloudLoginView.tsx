@@ -1,3 +1,4 @@
+import { IS_PERSONAL_BUILD } from '../../../lib/personal-build'
 import React, { useEffect, useState } from 'react'
 import { Cloud, Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -255,14 +256,20 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
                   </div>
                 </div>
 
-                <SegmentedControl<DesktopCloudLoginTabMode>
-                  stretch
-                  value={tab}
-                  options={tabOptions}
-                  onChange={handleSelectTab}
-                  className={styles.authSegmented}
-                  aria-label={t(resolveCloudNavLabel().key, resolveCloudNavLabel().fallback)}
-                />
+                {IS_PERSONAL_BUILD ? (
+                  <div className={styles.metaText}>
+                    请使用自建云账号和密码登录。忘记密码请联系管理员。
+                  </div>
+                ) : (
+                  <SegmentedControl<DesktopCloudLoginTabMode>
+                    stretch
+                    value={tab}
+                    options={tabOptions}
+                    onChange={handleSelectTab}
+                    className={styles.authSegmented}
+                    aria-label={t(resolveCloudNavLabel().key, resolveCloudNavLabel().fallback)}
+                  />
+                )}
               </>
             ) : (
               <div className={loginStyles.authHeader}>
@@ -296,16 +303,18 @@ export const OfficialCloudLoginView: React.FC<OfficialCloudLoginViewProps> = ({
                     autoComplete="current-password"
                     trailing={renderEyeToggle(showPassword, () => setShowPassword((v) => !v))}
                   />
-                  <div className={loginStyles.fieldHintRow}>
-                    <button
-                      type="button"
-                      className={loginStyles.forgotLinkBtn}
-                      disabled={submitting}
-                      onClick={handleEnterResetMode}
-                    >
-                      {t('official_cloud.btn_forgot_password', '忘记密码')}
-                    </button>
-                  </div>
+                  {!IS_PERSONAL_BUILD && (
+                    <div className={loginStyles.fieldHintRow}>
+                      <button
+                        type="button"
+                        className={loginStyles.forgotLinkBtn}
+                        disabled={submitting}
+                        onClick={handleEnterResetMode}
+                      >
+                        {t('official_cloud.btn_forgot_password', '忘记密码')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

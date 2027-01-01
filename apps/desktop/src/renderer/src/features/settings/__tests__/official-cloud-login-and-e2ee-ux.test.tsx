@@ -9,6 +9,9 @@ import {
   getBaiShouCloudEmailSuggestions
 } from '@baishou/shared'
 
+const build = vi.hoisted(() => ({ IS_PERSONAL_BUILD: false }))
+vi.mock('../../../lib/personal-build', () => build)
+
 const toastSpies = vi.hoisted(() => ({
   showSuccess: vi.fn(),
   showError: vi.fn(),
@@ -300,7 +303,13 @@ describe('Official Cloud Login UX (#4, #6), E2EE Key Match (#8) & Control Spacin
       path.resolve(__dirname, '../../../../../main/ipc/baishou-cloud.ipc.ts'),
       'utf8'
     )
-    expect(ipcSrc).toContain('app?.isPackaged')
+    const accountHelper = fs.readFileSync(
+      path.resolve(__dirname, '../../../../../main/ipc/baishou-cloud-account.helper.ts'),
+      'utf8'
+    )
+    expect(ipcSrc).toContain('assertPersonalCloudEndpointConfirmed()')
+    expect(accountHelper).toContain('validateCloudEndpoint(rawUrl)')
+    expect(accountHelper).toContain('!baishouCloudSessionStore.isApiBaseUrlExplicit()')
     expect(ipcSrc).toContain('reconcileDekWithEnvelope')
 
     const layersCss = fs.readFileSync(
@@ -310,6 +319,25 @@ describe('Official Cloud Login UX (#4, #6), E2EE Key Match (#8) & Control Spacin
     const primaryBarMatch = layersCss.match(/\.controlPrimaryBar\s*\{([\s\S]*?)\}/)
     expect(primaryBarMatch?.[1]).toContain('margin-top: var(--spacing-xs);')
     expect(primaryBarMatch?.[1]).toContain('padding-top: var(--spacing-md-tight);')
+  })
+
+  it('offers only password sign-in for personal builds', () => {
+    build.IS_PERSONAL_BUILD = true
+    try {
+      render(
+        <OfficialCloudLoginView
+          initialApiBaseUrl="http://127.0.0.1:3100"
+          onAuthenticated={vi.fn()}
+        />
+      )
+      expect(screen.getByText(/忘记密码请联系管理员/)).toBeTruthy()
+      expect(screen.queryByText('验证码登录')).toBeNull()
+      expect(screen.queryByText('注册账号')).toBeNull()
+      expect(screen.queryByRole('button', { name: '忘记密码' })).toBeNull()
+      expect(document.querySelector('input[type="password"]')).toBeTruthy()
+    } finally {
+      build.IS_PERSONAL_BUILD = false
+    }
   })
 
   it('renders 3-tab mode toggle (password/code/register) with inline agreement-left and submit-right footer across login, register & reset views', async () => {

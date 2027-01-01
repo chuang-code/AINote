@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_BAISHOU_CLOUD_API_URL,
   LOCAL_DEV_BAISHOU_CLOUD_API_URL,
+  isLanHttpEndpoint,
   validateCloudEndpoint
 } from '@baishou/shared'
 import { Button, Input, useNativeToast, type useNativeTheme } from '@baishou/ui/native'
@@ -27,6 +28,7 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
 > = ({ initialApiBaseUrl, colors, onDirtyChange, onEndpointChange }) => {
   const { t } = useTranslation()
   const toast = useNativeToast()
+  const [pendingLan, setPendingLan] = useState('')
   const [showEndpoint, setShowEndpoint] = useState(false)
   const [savedUrl, setSavedUrl] = useState(() => resolveMobileCloudEndpointDraft(initialApiBaseUrl))
   const [endpointDraft, setEndpointDraft] = useState(() =>
@@ -35,6 +37,7 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
 
   useEffect(() => {
     const normalized = resolveMobileCloudEndpointDraft(initialApiBaseUrl)
+    setPendingLan('')
     setSavedUrl(normalized)
     setEndpointDraft(normalized)
     onEndpointChange(normalized)
@@ -50,10 +53,15 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
         throw new Error(t('official_cloud.endpoint_required_error', '请填写服务器地址'))
       }
       const normalized = validateCloudEndpoint(nextRaw ?? endpointDraft)
+      if (isLanHttpEndpoint(normalized) && normalized !== savedUrl && pendingLan !== normalized) {
+        setPendingLan(normalized)
+        return
+      }
       await mobileBaiShouCloudSessionStore.setApiBaseUrl(normalized, {
         forceSwitch: true,
         explicit: true
       })
+      setPendingLan('')
       setSavedUrl(normalized)
       setEndpointDraft(normalized)
       onEndpointChange(normalized)
@@ -92,14 +100,26 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
             { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle }
           ]}
         >
+          {IS_PERSONAL_BUILD && (
+            <Text style={[styles.caption, { color: colors.textSecondary }]}>
+              局域网可填 http://电脑的内网IP:3100，公网请使用 HTTPS。通过 USB 调试连接电脑上的 WSL
+              时，在电脑执行 adb reverse tcp:3100 tcp:3100，再填写 http://127.0.0.1:3100。
+            </Text>
+          )}
           <Input
             value={endpointDraft}
             onChangeText={(val) => {
+              setPendingLan('')
               setEndpointDraft(val)
             }}
             autoCapitalize="none"
             keyboardType="url"
           />
+          {pendingLan && (
+            <Text style={[styles.caption, { color: colors.textPrimary }]}>
+              HTTP 不加密传输，登录密码和会话令牌可能被截获。请仅在可信局域网内连接 {pendingLan}。
+            </Text>
+          )}
           <View style={styles.rowEnd}>
             {IS_PERSONAL_BUILD ? null : (
               <Button
@@ -118,7 +138,7 @@ export const OfficialCloudMobileLoginDevEndpoint: React.FC<
               {t('official_cloud.endpoint_local_dev', '本地联调 (3100)')}
             </Button>
             <Button variant="primary" size="md" onPress={() => void handleSaveEndpoint()}>
-              {t('official_cloud.endpoint_save', '保存节点')}
+              {pendingLan ? '确认使用 HTTP' : t('official_cloud.endpoint_save', '保存节点')}
             </Button>
           </View>
         </View>
