@@ -60,6 +60,7 @@ vi.mock('lucide-react-native', () => ({
 }))
 
 import { AboutSettingsAboutContent } from '../AboutSettingsAboutContent'
+import { PersonalLegalContent } from '../PersonalLegalContent'
 import { AboutSettingsPrivacyContent } from '../AboutSettingsPrivacyContent'
 import { AboutSettingsCard } from '../AboutSettingsCard'
 
@@ -67,6 +68,7 @@ describe('native About settings personal build', () => {
   afterEach(cleanup)
 
   it('replaces the official legal section on the about page while keeping copyright, AGPL and the developer tap entry', () => {
+    const onOpenLegal = vi.fn()
     const onDevTap = vi.fn()
     render(
       <AboutSettingsAboutContent
@@ -74,19 +76,28 @@ describe('native About settings personal build', () => {
         personalBuild
         onOpenGithubHost={vi.fn()}
         onLogoTap={vi.fn()}
+        onOpenLegal={onOpenLegal}
         onDevTap={onDevTap}
       />
     )
 
     expect(screen.queryByTestId('official-legal-section')).toBeNull()
-    expect(screen.getByText('自用版说明')).toBeTruthy()
-    expect(screen.getByText('狐信科技 (Foxletters)')).toBeTruthy()
-    expect(screen.getByText('个人版维护：chuang')).toBeTruthy()
-    expect(screen.getByText('AGPL v3.0')).toBeTruthy()
+    expect(screen.queryByText(/狐信|Foxletters|基于白守/)).toBeNull()
+    expect(screen.getByText('开发维护')).toBeTruthy()
+    expect(screen.getByText('chuang')).toBeTruthy()
+    fireEvent.click(screen.getByText('开源许可与法律声明'))
+    expect(onOpenLegal).toHaveBeenCalledOnce()
     expect(screen.queryByTestId('native-button')).toBeNull()
 
-    fireEvent.click(screen.getByText('AINote 自用版'))
+    fireEvent.click(screen.getByText('chuang'))
     expect(onDevTap).toHaveBeenCalled()
+  })
+
+  it('shows the original copyright and source links on the legal screen', () => {
+    render(<PersonalLegalContent />)
+    expect(screen.getByText(/Copyright .*Foxletters/)).toBeTruthy()
+    expect(screen.getByText(/AGPL-3.0-or-later/)).toBeTruthy()
+    expect(screen.getByText(/AINote 源码/)).toBeTruthy()
   })
 
   it('keeps the official legal section and GitHub entry for non-personal builds', () => {

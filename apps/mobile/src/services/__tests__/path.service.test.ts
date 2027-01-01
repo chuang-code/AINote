@@ -20,8 +20,20 @@ const {
   }
 })
 
+vi.mock('expo-application', () => ({ applicationId: 'com.ainote.cleanup.test' }))
+const android = vi.hoisted(() => ({ os: 'ios', granted: false }))
+vi.mock('expo-baishou-server', async (load) => ({
+  ...(await load<typeof import('expo-baishou-server')>()),
+  isBaishouServerAvailable: () => true,
+  isExternalStorageNativeAvailable: () => true,
+  hasAllFilesAccess: () => android.granted
+}))
 vi.mock('react-native', () => ({
-  Platform: { OS: 'ios' }
+  Platform: {
+    get OS() {
+      return android.os
+    }
+  }
 }))
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -91,8 +103,26 @@ function createMockFs(initialFiles: Record<string, string> = {}) {
 
 describe('MobileStoragePathService active vault cache & root invalidation', () => {
   beforeEach(() => {
+    android.os = 'ios'
+    android.granted = false
     vi.clearAllMocks()
     asyncStorageStore.clear()
+  })
+
+  it('defaults to private storage and reopens the selected path with a fresh service', async () => {
+    android.os = 'android'
+    const { fs } = createMockFs()
+    const service = new MobileStoragePathService(fs)
+    expect(await service.getCustomRootPath()).toBe('/sandbox/Documents/Vaults')
+    await expect(service.updateRootDirectory('/storage/emulated/0/NotGranted')).rejects.toThrow()
+    expect(await service.getCustomRootPath()).toBe('/sandbox/Documents/Vaults')
+    android.granted = true
+    await service.updateRootDirectory('file:///storage/emulated/0/My%20Notes/')
+    expect(await new MobileStoragePathService(fs).getCustomRootPath()).toBe(
+      '/storage/emulated/0/My Notes'
+    )
+    await expect(service.updateRootDirectory('')).rejects.toThrow()
+    expect(await service.getCustomRootPath()).toBe('/storage/emulated/0/My Notes')
   })
 
   it('caches getActiveVaultName across repeated path resolutions and invalidates on setLocalActiveVaultId and updateRootDirectory', async () => {

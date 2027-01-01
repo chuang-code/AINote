@@ -7,6 +7,8 @@ import { useToast } from '../Toast/useToast'
 import { DeveloperOptionsView } from '../DeveloperOptionsView'
 import { formatAppVersion } from '@baishou/shared'
 import { VersionManager } from '../VersionManager/index'
+import { legalTitle } from '../../shared/ainote-legal'
+import { PersonalLegalPage } from './PersonalLegalPage'
 import { AboutCloudLegalSection } from './AboutCloudLegalSection'
 import {
   ArrowLeft,
@@ -45,7 +47,9 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
 }) => {
   const { t } = useTranslation()
   const toast = useToast()
-  const [subPage, setSubPage] = useState<'none' | 'about' | 'privacy' | 'developer'>('none')
+  const [subPage, setSubPage] = useState<'none' | 'legal' | 'about' | 'privacy' | 'developer'>(
+    'none'
+  )
   const [isClosing, setIsClosing] = useState(false)
   const [exportingLog, setExportingLog] = useState(false)
   const [copyingLog, setCopyingLog] = useState(false)
@@ -151,7 +155,11 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
         <section className="about-surface-card">
           <div className="about-hero-image-wrap">
             {heroImageSrc ? (
-              <img src={heroImageSrc} alt="BaiShou Version" draggable={false} />
+              <img
+                src={heroImageSrc}
+                alt={personalBuild ? 'AINote' : 'BaiShou Version'}
+                draggable={false}
+              />
             ) : null}
           </div>
           <div className="about-hero-card-body">
@@ -168,9 +176,7 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
         <section className="about-surface-card">
           <div className="about-flat-section about-flat-section-only">
             <div className="about-flat-label">
-              {personalBuild
-                ? t('about.ainote_project', '项目')
-                : t('about.core_developer_label', '核心开发者')}
+              {personalBuild ? '开发维护' : t('about.core_developer_label', '核心开发者')}
             </div>
             <div className="about-flat-developer">
               <div
@@ -181,67 +187,65 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
                 }}
               />
               <span className="about-license-title">
-                {personalBuild
-                  ? t('about.ainote_personal', 'AINote 自用版')
-                  : 'Anson & Kasumiame Sakura & Tenkou Akatsuki'}
+                {personalBuild ? 'chuang' : 'Anson & Kasumiame Sakura & Tenkou Akatsuki'}
               </span>
-              <span className="about-license-subtitle">
-                {personalBuild ? t('about.ainote_origin', '基于白守二次开发') : 'The Trio'}
-              </span>
+              {!personalBuild && <span className="about-license-subtitle">The Trio</span>}
             </div>
-          </div>
-        </section>
-
-        <section className="about-surface-card">
-          <div className="about-flat-section about-flat-section-only">
-            <div className="about-flat-label">{t('about.copyright_label', '版权信息')}</div>
-            <div className="about-license-content">
-              <span className="about-license-title">
-                {t('about.copyright_owner', '狐信科技 (Foxletters)')}
-              </span>
-              <span className="about-license-subtitle">
-                {t('about.copyright_statement', 'Copyright © 2026')}
-              </span>
-              {personalBuild && <span className="about-license-subtitle">个人版维护：chuang</span>}
-            </div>
-          </div>
-        </section>
-
-        <section className="about-surface-card">
-          <div className="about-flat-section about-flat-section-only">
-            <div className="about-flat-label">{t('about.oss_license_label', '开源协议')}</div>
-            <button
-              type="button"
-              className="about-flat-link-row"
-              onClick={() => window.open('https://www.gnu.org/licenses/agpl-3.0.html', '_blank')}
-            >
-              <div className="about-license-content">
-                <span className="about-license-title">AGPL v3.0</span>
-                <span className="about-license-subtitle">
-                  GNU Affero General Public License v3.0
-                </span>
-              </div>
-              <ExternalLink size={18} className="about-flat-link-trailing" />
-            </button>
           </div>
         </section>
 
         {personalBuild ? (
           <section className="about-surface-card">
             <div className="about-flat-section about-flat-section-only">
-              <div className="about-flat-label">
-                {t('about.personal_build_label', '自用版说明')}
-              </div>
-              <p className="about-diagnostic-desc">
-                {t(
-                  'about.personal_build_desc',
-                  '本自用版基于白守二次开发，同步目标为你自行部署或指定的服务。'
-                )}
-              </p>
+              <button
+                type="button"
+                className="about-flat-link-row"
+                onClick={() => setSubPage('legal')}
+              >
+                <span className="about-license-title">{legalTitle}</span>
+                <ChevronRight size={18} className="about-flat-link-trailing" />
+              </button>
             </div>
           </section>
         ) : (
-          <AboutCloudLegalSection />
+          <>
+            <section className="about-surface-card">
+              <div className="about-flat-section about-flat-section-only">
+                <div className="about-flat-label">{t('about.copyright_label', '版权信息')}</div>
+                <div className="about-license-content">
+                  <span className="about-license-title">
+                    {t('about.copyright_owner', '狐信科技 (Foxletters)')}
+                  </span>
+                  <span className="about-license-subtitle">
+                    {t('about.copyright_statement', 'Copyright © 2026')}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section className="about-surface-card">
+              <div className="about-flat-section about-flat-section-only">
+                <div className="about-flat-label">{t('about.oss_license_label', '开源协议')}</div>
+                <button
+                  type="button"
+                  className="about-flat-link-row"
+                  onClick={() =>
+                    window.open('https://www.gnu.org/licenses/agpl-3.0.html', '_blank')
+                  }
+                >
+                  <div className="about-license-content">
+                    <span className="about-license-title">AGPL v3.0</span>
+                    <span className="about-license-subtitle">
+                      GNU Affero General Public License v3.0
+                    </span>
+                  </div>
+                  <ExternalLink size={18} className="about-flat-link-trailing" />
+                </button>
+              </div>
+            </section>
+
+            <AboutCloudLegalSection />
+          </>
         )}
 
         <section className="about-surface-card">
@@ -462,6 +466,8 @@ export const AboutSettingsCard: React.FC<AboutSettingsCardProps> = ({
       </div>
 
       {subPage === 'about' && renderOverlay(renderAboutPage())}
+      {subPage === 'legal' &&
+        renderOverlay(<PersonalLegalPage onBack={() => setSubPage('about')} />)}
       {subPage === 'privacy' && renderOverlay(renderPrivacyPage())}
       {subPage === 'developer' && renderOverlay(renderDeveloperPage())}
     </>

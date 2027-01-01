@@ -2,7 +2,9 @@ import { Platform, PermissionsAndroid } from 'react-native'
 import { ExternalStorageRequiredError } from './storage-required.error'
 import i18n from 'i18next'
 import * as Application from 'expo-application'
-import { IS_PERSONAL_BUILD } from '../constants/app-identity'
+import { IS_PERSONAL_BUILD } from '../constants/personal-build-flag'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { requiresAllFilesAccessForPath } from './android-external-fs'
 import * as IntentLauncher from 'expo-intent-launcher'
 import {
   hasAllFilesAccess as nativeHasAllFilesAccess,
@@ -22,22 +24,24 @@ export const isolatedS3Build =
   process.env.EXPO_PUBLIC_AINOTE_SANDBOX === '1' ||
   Application.applicationId === 'com.ainote.s3test'
 
+export const storageRootKey = 'baishou_custom_storage_root'
+export const selectablePrivateStorage = Application.applicationId === 'com.ainote.cleanup.test'
+
 /** 自用版（com.ainote.personal）：与测试端一样只用应用内部存储，不申请外部存储权限 */
 export const isolatedPersonalBuild = IS_PERSONAL_BUILD
 
-/** 存储完全隔离在应用内部目录的构建（测试端与自用版） */
+/** 默认使用应用内部目录，无需在启动时申请外部存储权限 */
 export const isolatedAppStorageBuild = isolatedS3Build || isolatedPersonalBuild
 
-export const EXTERNAL_STORAGE_ROOT =
-  Application.applicationId === 'com.ainote.cleanup.test'
-    ? '/data/user/0/com.ainote.cleanup.test/files/Vaults'
-    : Application.applicationId === 'com.ainote.cloudlab'
-      ? '/data/user/0/com.ainote.cloudlab/files/Vaults'
-      : isolatedS3Build
-        ? '/data/user/0/com.ainote.s3test/files/Vaults'
-        : isolatedPersonalBuild
-          ? '/data/user/0/com.ainote.personal/files/Vaults'
-          : '/storage/emulated/0/BaiShou_Root'
+export const EXTERNAL_STORAGE_ROOT = selectablePrivateStorage
+  ? '/data/user/0/com.ainote.cleanup.test/files/Vaults'
+  : Application.applicationId === 'com.ainote.cloudlab'
+    ? '/data/user/0/com.ainote.cloudlab/files/Vaults'
+    : isolatedS3Build
+      ? '/data/user/0/com.ainote.s3test/files/Vaults'
+      : isolatedPersonalBuild
+        ? '/data/user/0/com.ainote.personal/files/Vaults'
+        : '/storage/emulated/0/BaiShou_Root'
 
 /** 展示 / 深链用 file URI */
 export const EXTERNAL_STORAGE_ROOT_URI = `file://${EXTERNAL_STORAGE_ROOT}`
@@ -46,8 +50,15 @@ export const EXTERNAL_STORAGE_ROOT_URI = `file://${EXTERNAL_STORAGE_ROOT}`
  * 检查外部存储是否可用（全文件访问 / SAF 目录树 / 实际可写探测）。
  * realme 等 ROM 上「存储空间」开关不等于「允许管理所有文件」。
  */
-export async function hasStoragePermission(): Promise<boolean> {
-  if (isolatedAppStorageBuild || Platform.OS !== 'android') return true
+export async function hasStoragePermission(forExternalDirectory = false): Promise<boolean> {
+  if (Platform.OS !== 'android') return true
+  if (isolatedAppStorageBuild) {
+    if (!selectablePrivateStorage) return true
+    if (!forExternalDirectory) {
+      const saved = await AsyncStorage.getItem(storageRootKey)
+      if (!saved || !requiresAllFilesAccessForPath(saved)) return true
+    }
+  }
 
   if (!isBaishouServerAvailable() || !isExternalStorageNativeAvailable()) {
     return false
@@ -67,6 +78,9 @@ export async function canWriteExternalStorage(): Promise<boolean> {
 }
 
 export function readStoragePermissionState(): StoragePermissionState {
+  if (selectablePrivateStorage && Platform.OS === 'android' && isExternalStorageNativeAvailable()) {
+    return nativeGetStoragePermissionState()
+  }
   if (isolatedAppStorageBuild || Platform.OS !== 'android') {
     return {
       allFilesManager: true,
@@ -196,7 +210,7 @@ export async function requestStoragePermission(): Promise<boolean> {
   if (apiLevel >= 30) {
     const opened = await openStoragePermissionSettings()
     if (!opened) return false
-    return hasStoragePermission()
+    return hasStoragePermission(true)
   }
 
   const result = await PermissionsAndroid.request(

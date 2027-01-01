@@ -20,7 +20,7 @@ const STORAGE_PERMISSIONS = [
   'android.permission.WRITE_EXTERNAL_STORAGE'
 ]
 
-/** 测试端与自用版都只用应用内部存储：不申请也不声明外部存储权限 */
+/** 旧版个人包和 S3 沙盒保持内部存储；当前 AINote 可按需切换到用户选择的目录 */
 function withoutExternalStorage(android) {
   return {
     ...android,
@@ -42,7 +42,9 @@ function withPersonalIdentity(config) {
     // 版本唯一来源：src/version.json（与 scripts/sync-app-version.mjs 一致）
     version: versionManifest.version,
     android: {
-      ...withoutExternalStorage(config.android),
+      ...(isolatedTest
+        ? { ...config.android, allowBackup: false }
+        : withoutExternalStorage(config.android)),
       package: isolatedTest ? 'com.ainote.cleanup.test' : PERSONAL.package,
       versionCode: versionManifest.versionCode,
       adaptiveIcon: {
@@ -53,10 +55,8 @@ function withPersonalIdentity(config) {
     plugins: config.plugins
       .filter(
         (plugin) =>
-          ![
-            './plugins/withAndroidStoragePermissions.js',
-            './plugins/withAndroidDevVariant.js'
-          ].includes(plugin)
+          plugin !== './plugins/withAndroidDevVariant.js' &&
+          (isolatedTest || plugin !== './plugins/withAndroidStoragePermissions.js')
       )
       .map((plugin) =>
         Array.isArray(plugin) && plugin[0] === 'expo-notifications'

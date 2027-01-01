@@ -148,7 +148,7 @@ export function useStorageSettings() {
 
   const ensureStoragePermission = useCallback(async (): Promise<boolean> => {
     if (Platform.OS !== 'android') return true
-    if (await hasStoragePermission()) {
+    if (await hasStoragePermission(true)) {
       setAllFilesAccessGranted(true)
       return true
     }
@@ -158,7 +158,7 @@ export function useStorageSettings() {
   }, [t, toast])
 
   const handleRequestAllFilesAccess = useCallback(async () => {
-    const alreadyGranted = await hasStoragePermission()
+    const alreadyGranted = await hasStoragePermission(true)
     if (alreadyGranted) {
       setAllFilesAccessGranted(true)
       toast.showToast(t('common.permission.storage_granted', '权限已获得'), 'success')
@@ -174,7 +174,7 @@ export function useStorageSettings() {
       toast.showError(t('storage.service_unavailable', '路径服务未就绪'))
       return false
     }
-    if (Platform.OS === 'android' && !(await hasStoragePermission())) {
+    if (Platform.OS === 'android' && !(await hasStoragePermission(true))) {
       const ok = await ensureStoragePermission()
       if (!ok) return false
     }

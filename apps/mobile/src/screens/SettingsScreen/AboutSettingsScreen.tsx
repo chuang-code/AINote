@@ -103,6 +103,7 @@ export const AboutSettingsScreen: React.FC = () => {
           editionLabel={IS_PERSONAL_BUILD ? t('about.personal_edition', '自用版') : undefined}
           heroImageSrc={HERO_IMAGE}
           onOpenGithubHost={() => void WebBrowser.openBrowserAsync(GITHUB_REPO_URL)}
+          onOpenLegal={() => router.push('/settings/legal')}
           onLogoTap={easterEggs.handleLogoTap}
           onDevTap={easterEggs.handleDevTap}
           onCopySupportEmail={handleCopySupportEmail}

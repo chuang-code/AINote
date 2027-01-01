@@ -14,8 +14,15 @@ describe('cleanup test storage guard', () => {
     testState.home = ''
   })
 
-  it('accepts test workspaces but rejects parent and unrelated directories', () => {
+  it('allows the installed test client to select a workspace outside its profile', () => {
     vi.stubEnv('AINOTE_ISOLATED_TEST', '1')
+    vi.stubEnv('AINOTE_CLOUD_LAB', '0')
+    const chosen = join(tmpdir(), 'my-notes')
+    expect(checkCloudLabRoot(chosen)).toBe(chosen)
+  })
+
+  it('keeps the separate legacy cloud lab harness confined', () => {
+    vi.stubEnv('AINOTE_CLOUD_LAB', '1')
     testState.home = mkdtempSync(join(tmpdir(), 'ainote-isolated-guard-'))
     expect(checkCloudLabRoot(join(testState.home, 'Vaults'))).toBe(join(testState.home, 'Vaults'))
     expect(() => checkCloudLabRoot(dirname(testState.home))).toThrow('独立测试数据目录')

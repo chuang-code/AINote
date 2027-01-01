@@ -62,6 +62,9 @@ object StoragePermissionHelper {
         } else if (hasStandardStoragePermission(context)) {
             return true
         }
+        // Migrating the whole workspace needs File access, not a grant for one tree.
+        // Never create the upstream default folder while checking AINote permissions.
+        if (context.packageName == "com.ainote.cleanup.test") return false
         if (StorageTreeAccess.hasPersistedTree(context)) return true
         // realme RMX2201 等：界面「存储空间」已开但 isExternalStorageManager 仍为 false
         return probeBaiShouRootWritable()
@@ -75,7 +78,7 @@ object StoragePermissionHelper {
                 ),
             "appOpsAllFiles" to hasAppOpsAllFilesAccess(context),
             "standardStorage" to hasStandardStoragePermission(context),
-            "probeWritable" to probeBaiShouRootWritable(),
+            "probeWritable" to (context.packageName != "com.ainote.cleanup.test" && probeBaiShouRootWritable()),
             "safTree" to StorageTreeAccess.hasPersistedTree(context),
             "effectiveAccess" to hasEffectiveExternalAccess(context)
         )

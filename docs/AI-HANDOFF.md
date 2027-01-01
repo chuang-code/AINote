@@ -12,7 +12,7 @@
 ## 严格区分现用数据与测试数据
 
 - 用户正在使用的 OSS 个人版 Android 包名是 `com.ainote.personal`。不要卸载、清除数据、覆盖安装或用未隔离的新包打开它的工作区。Windows 个人版也使用与清理测试版不同的用户数据目录。
-- 官方信息清理测试版 Android 包名为 `com.ainote.cleanup.test`，默认数据位于该包的私有目录 `/data/user/0/com.ainote.cleanup.test/files/Vaults`。Windows 测试版的用户数据和工作区位于 `D:\AINote-Cloud-Test\TestData\OfficialCleanup\Windows`；其路径保护实现在 `apps/desktop/src/main/app-identity.ts`、`services/cloud-lab-path.ts` 和 `desktop-legacy-bootstrap.service.ts`。
+- 清理测试版 Android 包名为 `com.ainote.cleanup.test`，默认使用应用私有目录，用户可以通过系统选择器授权其他目录。Windows 默认使用系统用户配置目录，已有 2.3.0 配置继续生效。存储位置由用户选择。自动化测试时显式指定临时配置与工作区，不能把本机测试目录写成客户端限制。
 - 测试版首次启动不预填正式 S3 凭据或自建云地址。不要把真实 OSS 的桶、前缀、密钥或正式自建云账号填进测试版；实际同步验证应使用独立测试桶、前缀、账号和虚构数据。不要因为看到了隔离本地目录就假设误填的远端也会自动隔离。
 - Android 另有 `com.ainote.cloudlab` 和 `com.ainote.s3test` 等旧测试包；它们也不应被当作可随意清除的数据。安装前先核对最终 APK 包名、签名、目标设备和是否已安装。
 

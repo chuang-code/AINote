@@ -6,7 +6,9 @@ import { StoragePermissionPrompt, useNativeToast } from '@baishou/ui/native'
 import { useBaishou } from '../../../providers/BaishouProvider'
 import {
   EXTERNAL_STORAGE_ROOT,
-  hasStoragePermission
+  hasStoragePermission,
+  requestStoragePermission,
+  selectablePrivateStorage
 } from '../../../services/storage-permission.service'
 import { pickUserDirectory } from '../../../services/pick-directory.service'
 import { toFileUri } from '../../../services/android-external-fs'
@@ -66,9 +68,11 @@ export const OnboardingStorageSlide: React.FC<OnboardingStorageSlideProps> = ({
     if (!services?.pathService) return
 
     if (Platform.OS === 'android') {
-      const hasPermission = await hasStoragePermission()
+      const hasPermission = await hasStoragePermission(true)
       if (!hasPermission) {
-        const ok = await onRequestPermission()
+        const ok = selectablePrivateStorage
+          ? await requestStoragePermission()
+          : await onRequestPermission()
         if (!ok) return
       }
     }

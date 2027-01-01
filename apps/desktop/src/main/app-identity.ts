@@ -120,23 +120,18 @@ export function configureDesktopAppIdentity(): void {
   }
 
   if (AINOTE_ISOLATED_TEST) {
-    const data = 'D:\\AINote-Cloud-Test\\TestData\\OfficialCleanup\\Windows'
-    if (hasExplicitUserDataDirSwitch()) {
-      throw new Error('独立测试版不接受自定义 user-data-dir，避免访问其他版本数据')
-    }
-    let ancestor = data
-    while (!existsSync(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor)
-    if (
-      !existsSync(ancestor) ||
-      realpathSync(ancestor).toLowerCase() !== resolve(ancestor).toLowerCase()
-    ) {
-      throw new Error('测试数据目录包含链接或不可用，已拒绝启动')
-    }
-    mkdirSync(data, { recursive: true })
-    if (realpathSync(data).toLowerCase() !== resolve(data).toLowerCase()) {
-      throw new Error('测试数据目录包含链接，已拒绝启动')
-    }
     app.setName('AINote 官方信息清理测试版')
+    if (hasExplicitUserDataDirSwitch()) return
+    const profile = join(app.getPath('appData'), 'AINote-Cleanup-Test')
+    // 2.3.0 stored the profile on D:. Only reuse an actual existing profile.
+    const legacy = 'D:\\AINote-Cloud-Test\\TestData\\OfficialCleanup\\Windows'
+    const useLegacy =
+      process.platform === 'win32' &&
+      !existsSync(join(profile, 'baishou_settings.json')) &&
+      existsSync(join(legacy, 'baishou_settings.json')) &&
+      realpathSync(legacy).toLowerCase() === resolve(legacy).toLowerCase()
+    const data = useLegacy ? legacy : profile
+    if (!useLegacy) mkdirSync(profile, { recursive: true })
     app.setPath('userData', data)
     app.setPath('sessionData', data)
     app.setAppLogsPath(join(data, 'logs'))

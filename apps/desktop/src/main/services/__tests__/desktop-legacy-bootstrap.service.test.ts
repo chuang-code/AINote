@@ -157,6 +157,19 @@ describe('desktop onboarding completion', () => {
     )
   })
 
+  it('persists a user-selected directory outside the test profile and restores it on restart', async () => {
+    vi.stubEnv('AINOTE_ISOLATED_TEST', '1')
+    vi.stubEnv('AINOTE_CLOUD_LAB', '0')
+    try {
+      const chosen = join(sandbox.root, 'chosen-notes')
+      await writeDesktopOnboardingDirectory(settingsPath, chosen)
+      await finishDesktopOnboarding(settingsPath)
+      expect((await resolveDesktopStorageBootstrap(settingsPath)).storageRoot).toBe(chosen)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('rejects external roots in cloud lab onboarding and persisted settings', async () => {
     vi.stubEnv('AINOTE_CLOUD_LAB', '1')
     try {

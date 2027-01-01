@@ -19,6 +19,8 @@ import {
 import { migrateLegacySnapshotArchives } from './mobile-snapshot-migration.helper'
 import {
   isolatedAppStorageBuild,
+  selectablePrivateStorage,
+  storageRootKey,
   EXTERNAL_STORAGE_ROOT,
   ExternalStorageRequiredError,
   canWriteExternalStorage,
@@ -73,31 +75,42 @@ export class MobileStoragePathService implements IStoragePathService {
     return new MobileStoragePathService(this.fileSystem, trimmed)
   }
 
-  private customRootKey = 'baishou_custom_storage_root'
   private activeVaultIdKey = 'baishou_active_vault_id'
 
   public async getCustomRootPath(): Promise<string | null> {
-    if (isolatedAppStorageBuild) return normalizeStoragePath(getAppDocumentDirectory() + 'Vaults')
+    const defaultPath = isolatedAppStorageBuild
+      ? normalizeStoragePath(getAppDocumentDirectory() + 'Vaults')
+      : null
+    if (isolatedAppStorageBuild && !selectablePrivateStorage) return defaultPath
     try {
-      const stored = await AsyncStorage.getItem(this.customRootKey)
-      if (!stored) return null
+      const stored = await AsyncStorage.getItem(storageRootKey)
+      if (!stored) return defaultPath
       let normalized = normalizeStoragePath(stored)
       if (normalized.includes('/emulated/0') && !normalized.includes('/storage/emulated/0')) {
         normalized = normalized.replace('/emulated/0', '/storage/emulated/0')
       }
       if (stored !== normalized) {
-        await AsyncStorage.setItem(this.customRootKey, normalized)
+        await AsyncStorage.setItem(storageRootKey, normalized)
       }
       return normalized
-    } catch {
+    } catch (error) {
+      if (selectablePrivateStorage) throw error
       return null
     }
   }
 
   public async updateRootDirectory(newPath: string): Promise<void> {
-    if (isolatedAppStorageBuild) return
+    if (isolatedAppStorageBuild && !selectablePrivateStorage) return
     const normalized = normalizeStoragePath(normalizeExternalStoragePath(newPath))
-    await AsyncStorage.setItem(this.customRootKey, normalized)
+    if (selectablePrivateStorage && !normalized) throw new Error('请选择有效的存储目录')
+    if (
+      selectablePrivateStorage &&
+      requiresAllFilesAccessForPath(normalized) &&
+      !(await hasStoragePermission(true))
+    ) {
+      throw new ExternalStorageRequiredError()
+    }
+    await AsyncStorage.setItem(storageRootKey, normalized)
     invalidateCachedVerifiedRoot(this.fileSystem, true)
     invalidateAutoHealRootCache()
   }
@@ -137,7 +150,7 @@ export class MobileStoragePathService implements IStoragePathService {
 
     const existing = await this.getCustomRootPath()
     if (existing?.trim()) {
-      if (requiresAllFilesAccessForPath(existing) && !(await hasStoragePermission())) {
+      if (requiresAllFilesAccessForPath(existing) && !(await hasStoragePermission(true))) {
         return false
       }
       try {
@@ -221,7 +234,7 @@ export class MobileStoragePathService implements IStoragePathService {
     if (Platform.OS === 'android') {
       const customPath = await this.getCustomRootPath()
       if (customPath?.trim()) {
-        if (requiresAllFilesAccessForPath(customPath) && !(await hasStoragePermission())) {
+        if (requiresAllFilesAccessForPath(customPath) && !(await hasStoragePermission(true))) {
           invalidateCachedVerifiedRoot(this.fileSystem)
           throw new ExternalStorageRequiredError()
         }
@@ -244,7 +257,7 @@ export class MobileStoragePathService implements IStoragePathService {
       }
 
       const root = await this.ensureWritableDirectory(EXTERNAL_STORAGE_ROOT)
-      await AsyncStorage.setItem(this.customRootKey, root).catch(() => {})
+      await AsyncStorage.setItem(storageRootKey, root).catch(() => {})
       return root
     }
 

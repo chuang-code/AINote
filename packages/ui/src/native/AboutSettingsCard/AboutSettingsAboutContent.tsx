@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { useNativeTheme } from '../theme'
 import { Button } from '../Button'
 import { mobileTypography } from '../../theme/tokens'
+import { legalTitle } from '../../shared/ainote-legal'
 import { AboutCloudLegalSection } from './AboutCloudLegalSection'
 
 export interface AboutSettingsAboutContentProps {
   version: string
   heroImageSrc?: string | ImageSourcePropType
   onOpenGithubHost: () => void
+  onOpenLegal?: () => void
   onLogoTap: () => void
   onDevTap: () => void
   onCopySupportEmail?: (email: string) => void | Promise<void>
@@ -22,6 +24,7 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
   version,
   heroImageSrc,
   onOpenGithubHost,
+  onOpenLegal,
   onLogoTap,
   onDevTap,
   onCopySupportEmail,
@@ -103,92 +106,94 @@ export const AboutSettingsAboutContent: React.FC<AboutSettingsAboutContentProps>
               color: colors.textPrimary
             }}
           >
-            {personalBuild
-              ? t('about.ainote_project', '项目')
-              : t('about.core_developer_label', '核心开发者')}
+            {personalBuild ? '开发维护' : t('about.core_developer_label', '核心开发者')}
           </Text>
           <Text style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}>
-            {personalBuild
-              ? t('about.ainote_personal', 'AINote 自用版')
-              : 'Anson & Kasumiame Sakura & Tenkou Akatsuki'}
+            {personalBuild ? 'chuang' : 'Anson & Kasumiame Sakura & Tenkou Akatsuki'}
           </Text>
-          <Text
-            style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
-          >
-            {personalBuild ? t('about.ainote_origin', '基于白守二次开发') : 'The Trio'}
-          </Text>
-        </View>
-      </Pressable>
-
-      <View style={innerCardStyle}>
-        <Text
-          style={{
-            fontSize: mobileTypography.secondary.fontSize,
-            fontWeight: '600',
-            color: colors.textPrimary
-          }}
-        >
-          {t('about.copyright_label', '版权信息')}
-        </Text>
-        <Text style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}>
-          {t('about.copyright_owner', '狐信科技 (Foxletters)')}
-        </Text>
-        <Text
-          style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
-        >
-          {t('about.copyright_statement', 'Copyright © 2026')}
-        </Text>
-        {personalBuild && (
-          <Text
-            style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
-          >
-            个人版维护：chuang
-          </Text>
-        )}
-      </View>
-
-      <Pressable onPress={() => Linking.openURL('https://www.gnu.org/licenses/agpl-3.0.html')}>
-        <View style={innerCardStyle}>
-          <Text
-            style={{
-              fontSize: mobileTypography.secondary.fontSize,
-              fontWeight: '600',
-              color: colors.textPrimary
-            }}
-          >
-            {t('about.oss_license_label', '开源协议')}
-          </Text>
-          <Text style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}>
-            AGPL v3.0
-          </Text>
-          <Text
-            style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
-          >
-            GNU Affero General Public License v3.0
-          </Text>
+          {!personalBuild && (
+            <Text
+              style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
+            >
+              The Trio
+            </Text>
+          )}
         </View>
       </Pressable>
 
       {personalBuild ? (
-        <View style={innerCardStyle}>
-          <Text
-            style={{
-              fontSize: mobileTypography.secondary.fontSize,
-              fontWeight: '600',
-              color: colors.textPrimary
-            }}
+        <Pressable accessibilityRole="button" accessibilityLabel={legalTitle} onPress={onOpenLegal}>
+          <View
+            style={[
+              innerCardStyle,
+              { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }
+            ]}
           >
-            {t('about.personal_build_label', '自用版说明')}
-          </Text>
-          <Text style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}>
-            {t(
-              'about.personal_build_desc',
-              '本自用版基于白守二次开发，同步目标为你自行部署或指定的服务。'
-            )}
-          </Text>
-        </View>
+            <Text
+              style={{
+                flex: 1,
+                fontSize: mobileTypography.primary.fontSize,
+                color: colors.textPrimary
+              }}
+            >
+              {legalTitle}
+            </Text>
+            <Text style={{ color: colors.textSecondary, fontSize: 22 }}>›</Text>
+          </View>
+        </Pressable>
       ) : (
-        <AboutCloudLegalSection onCopySupportEmail={onCopySupportEmail} />
+        <>
+          <View style={innerCardStyle}>
+            <Text
+              style={{
+                fontSize: mobileTypography.secondary.fontSize,
+                fontWeight: '600',
+                color: colors.textPrimary
+              }}
+            >
+              {t('about.copyright_label', '版权信息')}
+            </Text>
+            <Text
+              style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}
+            >
+              {t('about.copyright_owner', '狐信科技 (Foxletters)')}
+            </Text>
+            <Text
+              style={{ fontSize: mobileTypography.secondary.fontSize, color: colors.textSecondary }}
+            >
+              {t('about.copyright_statement', 'Copyright © 2026')}
+            </Text>
+          </View>
+
+          <Pressable onPress={() => Linking.openURL('https://www.gnu.org/licenses/agpl-3.0.html')}>
+            <View style={innerCardStyle}>
+              <Text
+                style={{
+                  fontSize: mobileTypography.secondary.fontSize,
+                  fontWeight: '600',
+                  color: colors.textPrimary
+                }}
+              >
+                {t('about.oss_license_label', '开源协议')}
+              </Text>
+              <Text
+                style={{ fontSize: mobileTypography.primary.fontSize, color: colors.textPrimary }}
+              >
+                AGPL v3.0
+              </Text>
+              <Text
+                style={{
+                  fontSize: mobileTypography.secondary.fontSize,
+                  color: colors.textSecondary
+                }}
+              >
+                GNU Affero General Public License v3.0
+              </Text>
+            </View>
+          </Pressable>
+
+          <AboutCloudLegalSection onCopySupportEmail={onCopySupportEmail} />
+        </>
       )}
 
       {!personalBuild && (

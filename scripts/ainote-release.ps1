@@ -88,7 +88,7 @@ if ($Mode -eq 'Publish') {
     $release = $releases | Where-Object tag_name -CEQ $tag
     if ($release -and !$release.draft) { throw '该版本已发布，不能覆盖' }
     if (!$release) {
-        $text = "$Notes`n`nWindows x64 可选 Setup.exe 安装版或 ZIP 免安装版，均需可写的 D 盘。Android ARM64 使用 APK。三者均为隔离版。"
+        $text = "$Notes`n`nWindows x64 可选 Setup.exe 安装版或 ZIP 免安装版，可在应用内选择存储目录。Android ARM64 使用 APK。三者均为隔离版。"
         $json = @{ tag_name=$tag; name="AINote $v"; draft=$true; body=$text } | ConvertTo-Json
         $release = Invoke-RestMethod "$repo/releases" -Method Post -Headers $headers -Body ([Text.Encoding]::UTF8.GetBytes($json)) -ContentType 'application/json'
     }

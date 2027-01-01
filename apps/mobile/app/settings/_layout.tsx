@@ -24,6 +24,7 @@ export default function SettingsStackLayout() {
       <Stack.Screen name="tts/[provider]" />
       <Stack.Screen name="ai-provider/[id]" />
       <Stack.Screen name="about" />
+      <Stack.Screen name="legal" />
       <Stack.Screen name="privacy" />
       <Stack.Screen name="workspaces" />
       <Stack.Screen name="identity-cards" />
