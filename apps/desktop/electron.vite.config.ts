@@ -34,6 +34,7 @@ const buildTimeDefines = {
   'process.env.AINOTE_CLOUD_LAB': JSON.stringify(process.env.AINOTE_CLOUD_LAB === '1' ? '1' : '0'),
   'process.env.AINOTE_SANDBOX': JSON.stringify(process.env.AINOTE_SANDBOX === '1' ? '1' : '0'),
   'process.env.AINOTE_PERSONAL': JSON.stringify(process.env.AINOTE_PERSONAL === '1' ? '1' : '0'),
+  'process.env.AINOTE_STABLE': JSON.stringify(process.env.AINOTE_STABLE === '1' ? '1' : '0'),
   'process.env.AINOTE_ISOLATED_TEST': JSON.stringify(
     process.env.AINOTE_ISOLATED_TEST === '1' ? '1' : '0'
   ),

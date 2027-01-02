@@ -25,7 +25,9 @@ export const isolatedS3Build =
   Application.applicationId === 'com.ainote.s3test'
 
 export const storageRootKey = 'baishou_custom_storage_root'
-export const selectablePrivateStorage = Application.applicationId === 'com.ainote.cleanup.test'
+export const selectablePrivateStorage =
+  Application.applicationId === 'com.ainote.stable' ||
+  Application.applicationId === 'com.ainote.cleanup.test'
 
 /** 自用版（com.ainote.personal）：与测试端一样只用应用内部存储，不申请外部存储权限 */
 export const isolatedPersonalBuild = IS_PERSONAL_BUILD
@@ -34,7 +36,7 @@ export const isolatedPersonalBuild = IS_PERSONAL_BUILD
 export const isolatedAppStorageBuild = isolatedS3Build || isolatedPersonalBuild
 
 export const EXTERNAL_STORAGE_ROOT = selectablePrivateStorage
-  ? '/data/user/0/com.ainote.cleanup.test/files/Vaults'
+  ? `/data/user/0/${Application.applicationId}/files/Vaults`
   : Application.applicationId === 'com.ainote.cloudlab'
     ? '/data/user/0/com.ainote.cloudlab/files/Vaults'
     : isolatedS3Build

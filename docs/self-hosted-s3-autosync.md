@@ -1,5 +1,7 @@
 # 自建 S3 / WebDAV 自动同步 —— 交付说明
 
+> 历史交付记录。当前基线见 [AI 接手说明](AI-HANDOFF.md)，新方案见 [自建云与 S3 直传](ainote-cloud-s3-next.md)。
+
 > 对应需求文档：`E:\chuang\下载\AINote-S3-AutoSync.md`
 > 交付分支：`feat/self-hosted-s3-autosync`（基线：白守 v2.0.20，commit `5b8cd17`）
 

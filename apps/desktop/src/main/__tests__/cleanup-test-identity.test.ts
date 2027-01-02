@@ -62,6 +62,17 @@ describe('independent cleanup test identity', () => {
     }
   )
 
+  it('keeps the stable profile independent even when old test settings exist', async () => {
+    vi.stubEnv('AINOTE_PERSONAL', '1')
+    vi.stubEnv('AINOTE_STABLE', '1')
+    state.legacy = true
+    const identity = await import('../app-identity')
+    expect(identity.desktopAppUserModelId()).toBe('com.ainote.stable')
+    expect(identity.desktopWindowTitle()).toBe('AINote')
+    expect(state.paths.userData).toBe(join('AppData', 'AINote-Stable'))
+    expect(state.paths.sessionData).toBe(state.paths.userData)
+  })
+
   it('respects an explicit user-data-dir', async () => {
     vi.stubEnv('AINOTE_PERSONAL', '1')
     vi.stubEnv('AINOTE_ISOLATED_TEST', '1')

@@ -26,14 +26,25 @@ import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const PERSONAL = {
-  appId:
-    process.env.AINOTE_ISOLATED_TEST === '1' ? 'com.ainote.cleanup.test' : 'com.ainote.personal',
-  productName: process.env.AINOTE_ISOLATED_TEST === '1' ? 'AINote 官方信息清理测试版' : '白守',
-  executableName:
-    process.env.AINOTE_ISOLATED_TEST === '1' ? 'AINote-Cleanup-Test' : 'BaiShou-Personal',
-  outputDir: process.env.AINOTE_PACK_OUT || 'dist-personal'
-}
+const PERSONAL =
+  process.env.AINOTE_STABLE === '1'
+    ? {
+        appId: 'com.ainote.stable',
+        productName: 'AINote',
+        executableName: 'AINote',
+        outputDir: process.env.AINOTE_PACK_OUT || 'dist-stable'
+      }
+    : {
+        appId:
+          process.env.AINOTE_ISOLATED_TEST === '1'
+            ? 'com.ainote.cleanup.test'
+            : 'com.ainote.personal',
+        productName:
+          process.env.AINOTE_ISOLATED_TEST === '1' ? 'AINote 官方信息清理测试版' : '白守',
+        executableName:
+          process.env.AINOTE_ISOLATED_TEST === '1' ? 'AINote-Cleanup-Test' : 'BaiShou-Personal',
+        outputDir: process.env.AINOTE_PACK_OUT || 'dist-personal'
+      }
 
 /** 短构建号：git 短 SHA + UTC 时间戳，随产物落盘。 */
 function resolveBuildTag() {

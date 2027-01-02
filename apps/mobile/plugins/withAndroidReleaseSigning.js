@@ -128,7 +128,14 @@ function withAndroidReleaseSigning(config) {
       contents = mergeContents({
         tag: 'baishou-keystore-loader',
         src: contents,
-        newSrc: KEYSTORE_LOADER,
+        newSrc:
+          config.android?.package === 'com.ainote.stable'
+            ? KEYSTORE_LOADER.replace(
+                'rootProject.file("key.properties")',
+                'rootProject.file(System.getenv("AINOTE_SIGNING_PROPERTIES") ?: "key.properties")'
+              ) +
+              '\n    if (!keystorePropertiesFile.isFile()) throw new GradleException("Missing AINote signing properties")'
+            : KEYSTORE_LOADER,
         anchor: /signingConfigs\s*\{/,
         offset: 0,
         comment: '//'

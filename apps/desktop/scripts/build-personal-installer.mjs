@@ -7,22 +7,28 @@ import { fileURLToPath } from 'node:url'
 import { build, Platform, Arch } from 'electron-builder'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const dist = resolve(root, process.argv[2] || process.env.AINOTE_PACK_OUT || 'dist-personal')
+const dist = resolve(
+  root,
+  process.argv[2] ||
+    process.env.AINOTE_PACK_OUT ||
+    (process.env.AINOTE_STABLE === '1' ? 'dist-stable' : 'dist-personal')
+)
 const source = join(dist, 'win-unpacked')
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const { version } = read(join(root, 'src/version.json'))
 const info = read(join(source, 'build-info.json'))
-const exe = 'AINote-Cleanup-Test'
+const stable = info.appId === 'com.ainote.stable'
+const exe = stable ? 'AINote' : 'AINote-Cleanup-Test'
 if (
   process.platform !== 'win32' ||
   process.arch !== 'x64' ||
-  info.appId !== 'com.ainote.cleanup.test' ||
+  (!stable && info.appId !== 'com.ainote.cleanup.test') ||
   info.executableName !== exe ||
   info.version !== version ||
   read(join(root, 'package.json')).version !== version ||
   !existsSync(join(source, exe + '.exe'))
 ) {
-  throw new Error('请选择与当前版本一致的 Windows x64 隔离版输出目录')
+  throw new Error('请选择与当前版本一致的 Windows x64 AINote输出目录')
 }
 const check = spawnSync(
   process.execPath,
@@ -30,7 +36,7 @@ const check = spawnSync(
   { cwd: root, stdio: 'inherit' }
 )
 if (check.status !== 0) throw new Error('安装包源文件校验失败')
-const name = 'AINote 隔离版'
+const name = stable ? 'AINote' : 'AINote 隔离版'
 const artifactName = 'AINote-' + version + '-Windows-x64-Setup.exe'
 const output = join(dist, 'installer')
 if (existsSync(join(output, artifactName))) throw new Error('目标安装包已存在，请使用新的构建目录')
@@ -46,7 +52,7 @@ await build({
     productName: name,
     directories: { output },
     extraMetadata: {
-      name: 'ainote-cleanup-test',
+      name: stable ? 'ainote-stable' : 'ainote-cleanup-test',
       description: name + ' Windows 安装程序',
       homepage: 'https://github.com/chuang-code/AINote'
     },

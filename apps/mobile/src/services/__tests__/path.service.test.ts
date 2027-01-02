@@ -20,7 +20,8 @@ const {
   }
 })
 
-vi.mock('expo-application', () => ({ applicationId: 'com.ainote.cleanup.test' }))
+const app = vi.hoisted(() => ({ applicationId: 'com.ainote.cleanup.test' }))
+vi.mock('expo-application', () => app)
 const android = vi.hoisted(() => ({ os: 'ios', granted: false }))
 vi.mock('expo-baishou-server', async (load) => ({
   ...(await load<typeof import('expo-baishou-server')>()),
@@ -109,21 +110,29 @@ describe('MobileStoragePathService active vault cache & root invalidation', () =
     asyncStorageStore.clear()
   })
 
-  it('defaults to private storage and reopens the selected path with a fresh service', async () => {
-    android.os = 'android'
-    const { fs } = createMockFs()
-    const service = new MobileStoragePathService(fs)
-    expect(await service.getCustomRootPath()).toBe('/sandbox/Documents/Vaults')
-    await expect(service.updateRootDirectory('/storage/emulated/0/NotGranted')).rejects.toThrow()
-    expect(await service.getCustomRootPath()).toBe('/sandbox/Documents/Vaults')
-    android.granted = true
-    await service.updateRootDirectory('file:///storage/emulated/0/My%20Notes/')
-    expect(await new MobileStoragePathService(fs).getCustomRootPath()).toBe(
-      '/storage/emulated/0/My Notes'
-    )
-    await expect(service.updateRootDirectory('')).rejects.toThrow()
-    expect(await service.getCustomRootPath()).toBe('/storage/emulated/0/My Notes')
-  })
+  it.each(['com.ainote.stable', 'com.ainote.cleanup.test'])(
+    'uses private storage and remembers the choice for %s',
+    async (id) => {
+      app.applicationId = id
+      vi.resetModules()
+      const { MobileStoragePathService } = await import('../path.service')
+      const storage = await import('../storage-permission.service')
+      expect(storage.EXTERNAL_STORAGE_ROOT).toBe('/data/user/0/' + id + '/files/Vaults')
+      android.os = 'android'
+      const { fs } = createMockFs()
+      const service = new MobileStoragePathService(fs)
+      expect(await service.getCustomRootPath()).toBe('/sandbox/Documents/Vaults')
+      await expect(service.updateRootDirectory('/storage/emulated/0/NotGranted')).rejects.toThrow()
+      expect(await service.getCustomRootPath()).toBe('/sandbox/Documents/Vaults')
+      android.granted = true
+      await service.updateRootDirectory('file:///storage/emulated/0/My%20Notes/')
+      expect(await new MobileStoragePathService(fs).getCustomRootPath()).toBe(
+        '/storage/emulated/0/My Notes'
+      )
+      await expect(service.updateRootDirectory('')).rejects.toThrow()
+      expect(await service.getCustomRootPath()).toBe('/storage/emulated/0/My Notes')
+    }
+  )
 
   it('caches getActiveVaultName across repeated path resolutions and invalidates on setLocalActiveVaultId and updateRootDirectory', async () => {
     asyncStorageStore.set('baishou_custom_storage_root', '/rootA')

@@ -23,7 +23,7 @@ $tag = "ainote-v$v"
 $setup = "$windows/installer/AINote-$v-Windows-x64-Setup.exe"
 $zip = "$windows/AINote-$v-Windows-x64.zip"
 $apk = "$dir/Android/AINote-$v-Android-arm64.apk"
-$exe = 'AINote-Cleanup-Test.exe'
+$exe = 'AINote.exe'
 $files = @($setup, $zip, $apk)
 if ($Mode -ne 'Prepare') {
     foreach ($file in $files) {
@@ -34,13 +34,13 @@ if ($Mode -ne 'Prepare') {
 # Validate the final signed APK, not just its source configuration.
 $badging = & "$BuildTools/aapt.exe" dump badging $apk
 if (!$badging.Contains("native-code: 'arm64-v8a'") -or
-    !$badging[0].StartsWith("package: name='com.ainote.cleanup.test' versionCode='$($mobile.versionCode)' versionName='$v' ")) {
+    !$badging[0].StartsWith("package: name='com.ainote.stable' versionCode='$($mobile.versionCode)' versionName='$v' ")) {
     throw 'APK 包名、架构、版本号或版本码不匹配'
 }
 $cert = & "$BuildTools/apksigner.bat" verify --print-certs $apk
-# Public signing certificate fingerprint of the 2.3.0 isolated APK.
-if (!($cert -match '^Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c$')) {
-    throw 'APK 与现有隔离版签名不一致'
+# AINote Stable public signing certificate fingerprint.
+if (!($cert -match '^Signer #1 certificate SHA-256 digest: dd5345b286b7171ef75b8f23ec1dbaff0ccf5d0faa6a76acfd9280a93476f58e$')) {
+    throw 'APK 与正式版签名不一致'
 }
 if ($Mode -eq 'Prepare') {
     if (Test-Path -LiteralPath $zip) { throw "已有 ZIP，请使用新构建目录 $zip" }
@@ -52,7 +52,7 @@ $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $reader = [IO.StreamReader]::new($archive.GetEntry('win-unpacked/build-info.json').Open())
     try { $info = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-    if ($info.appId -ne 'com.ainote.cleanup.test' -or $info.version -ne $v -or
+    if ($info.appId -ne 'com.ainote.stable' -or $info.version -ne $v -or
         !$archive.GetEntry("win-unpacked/$exe") -or !$archive.GetEntry('win-unpacked/resources/app.asar')) {
         throw '免安装版内容或版本不匹配'
     }
@@ -88,7 +88,7 @@ if ($Mode -eq 'Publish') {
     $release = $releases | Where-Object tag_name -CEQ $tag
     if ($release -and !$release.draft) { throw '该版本已发布，不能覆盖' }
     if (!$release) {
-        $text = "$Notes`n`nWindows x64 可选 Setup.exe 安装版或 ZIP 免安装版，可在应用内选择存储目录。Android ARM64 使用 APK。三者均为隔离版。"
+        $text = "$Notes`n`nWindows x64 可选 Setup.exe 安装版或 ZIP 免安装版，可在应用内选择存储目录。Android ARM64 使用 APK。首次使用正式版请在引导中选择存储目录，后续升级沿用正式版设置。"
         $json = @{ tag_name=$tag; name="AINote $v"; draft=$true; body=$text } | ConvertTo-Json
         $release = Invoke-RestMethod "$repo/releases" -Method Post -Headers $headers -Body ([Text.Encoding]::UTF8.GetBytes($json)) -ContentType 'application/json'
     }

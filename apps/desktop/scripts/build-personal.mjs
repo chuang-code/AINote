@@ -31,13 +31,19 @@ function resolveBuildTag() {
   return `${sha}-${stamp}`
 }
 
+if (process.env.AINOTE_STABLE === '1' && process.env.AINOTE_ISOLATED_TEST === '1') {
+  throw new Error('正式版和清理测试版不能同时启用')
+}
 const buildTag = resolveBuildTag()
 process.env.AINOTE_PERSONAL = '1'
 delete process.env.AINOTE_SANDBOX
 delete process.env.AINOTE_CLOUD_LAB
 process.env.AINOTE_BUILD_TAG = buildTag
 if (!process.env.AINOTE_PACK_OUT) {
-  process.env.AINOTE_PACK_OUT = resolve(desktopRoot, 'dist-personal')
+  process.env.AINOTE_PACK_OUT = resolve(
+    desktopRoot,
+    process.env.AINOTE_STABLE === '1' ? 'dist-stable' : 'dist-personal'
+  )
 }
 
 console.log(`[build-personal] 构建号：${buildTag}`)

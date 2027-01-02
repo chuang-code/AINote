@@ -2,7 +2,11 @@
 
 本仓库基于白守 v2.0.20 二次开发，与上游官方发行版独立。第一阶段已完成 Windows、Android 与 WSL 自建云联调。原 S3/OSS 同步仍可独立使用。
 
-请先阅读 [第一阶段交接与验收](docs/ainote-cloud-phase1.md) 和 [自建云部署说明](scripts/personal-cloud/README.md)。下方为上游 README，下载链接指向上游发行包。
+[AINote 2.3.2 下载](https://github.com/chuang-code/AINote/releases/tag/ainote-v2.3.2) · [开发交接](docs/AI-HANDOFF.md) · [部署与维护](docs/ainote-cloud-deployment.md) · [构建与发版](docs/ainote-windows-installer.md)
+
+2.3.2 正式版可与旧 S3 版和清理测试版并存。首次打开请在引导中选择笔记目录并自行配置同步。Windows 安装版和免安装版共用同一用户的正式配置。旧版数据保留在原处。
+
+下一阶段计划由自建云管理版本、客户端直连 S3 传输文件，详见[设计交接](docs/ainote-cloud-s3-next.md)。2.3.2 仍使用两条独立同步链路。下方为上游 README，下载链接指向上游发行包。
 
 ## 白守 (BaiShou)
 

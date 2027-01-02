@@ -7,5 +7,6 @@ import * as Application from 'expo-application'
 export const IS_PERSONAL_BUILD =
   process.env.EXPO_PUBLIC_AINOTE_PERSONAL === '1' ||
   Application.applicationId === 'com.ainote.cloudlab' ||
+  Application.applicationId === 'com.ainote.stable' ||
   Application.applicationId === 'com.ainote.cleanup.test' ||
   Application.applicationId === 'com.ainote.personal'

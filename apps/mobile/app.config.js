@@ -5,6 +5,10 @@ const sandbox = process.env.EXPO_PUBLIC_AINOTE_SANDBOX === '1'
 const personal = !sandbox && process.env.AINOTE_PERSONAL_BUILD === '1'
 const isolatedTest = personal && process.env.AINOTE_ISOLATED_TEST === '1'
 
+const stable = process.env.AINOTE_STABLE === '1'
+if (stable && (!personal || isolatedTest)) throw new Error('正式版必须单独启用个人构建')
+const selectableStorage = stable || isolatedTest
+
 const PERSONAL = {
   package: 'com.ainote.personal',
   scheme: 'baishou-personal',
@@ -36,16 +40,20 @@ function withoutExternalStorage(android) {
 function withPersonalIdentity(config) {
   return {
     ...config,
-    name: isolatedTest ? 'AINote 清理测试版' : '白守',
-    scheme: isolatedTest ? 'ainote-cleanup-test' : PERSONAL.scheme,
+    name: stable ? 'AINote' : isolatedTest ? 'AINote 清理测试版' : '白守',
+    scheme: stable ? 'ainote-stable' : isolatedTest ? 'ainote-cleanup-test' : PERSONAL.scheme,
     icon: PERSONAL.icon,
     // 版本唯一来源：src/version.json（与 scripts/sync-app-version.mjs 一致）
     version: versionManifest.version,
     android: {
-      ...(isolatedTest
+      ...(selectableStorage
         ? { ...config.android, allowBackup: false }
         : withoutExternalStorage(config.android)),
-      package: isolatedTest ? 'com.ainote.cleanup.test' : PERSONAL.package,
+      package: stable
+        ? 'com.ainote.stable'
+        : isolatedTest
+          ? 'com.ainote.cleanup.test'
+          : PERSONAL.package,
       versionCode: versionManifest.versionCode,
       adaptiveIcon: {
         foregroundImage: PERSONAL.adaptiveForeground,
@@ -56,7 +64,7 @@ function withPersonalIdentity(config) {
       .filter(
         (plugin) =>
           plugin !== './plugins/withAndroidDevVariant.js' &&
-          (isolatedTest || plugin !== './plugins/withAndroidStoragePermissions.js')
+          (selectableStorage || plugin !== './plugins/withAndroidStoragePermissions.js')
       )
       .map((plugin) =>
         Array.isArray(plugin) && plugin[0] === 'expo-notifications'

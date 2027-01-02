@@ -11,7 +11,7 @@ import {
   writeDesktopOnboardingDirectory
 } from '../services/desktop-legacy-bootstrap.service'
 import { resolveLegacyRootCandidates } from '../services/flutter-legacy-paths.service'
-import { isDesktopDevBuild } from '../app-identity'
+import { AINOTE_STABLE, isDesktopDevBuild } from '../app-identity'
 import * as path from 'path'
 
 export function registerOnboardingIPC(onComplete: () => void) {
@@ -30,14 +30,13 @@ export function registerOnboardingIPC(onComplete: () => void) {
         pendingFlutterLegacyMigration: null
       }
     } catch {
-      const legacyCandidates = isDesktopDevBuild()
-        ? []
-        : await resolveLegacyRootCandidates().catch(() => [])
+      const legacyCandidates =
+        AINOTE_STABLE || isDesktopDevBuild()
+          ? []
+          : await resolveLegacyRootCandidates().catch(() => [])
       return {
         needsOnboarding: true,
-        currentPath: isDesktopDevBuild()
-          ? defaultOnboardingStoragePath()
-          : legacyCandidates[0] || defaultOnboardingStoragePath(),
+        currentPath: legacyCandidates[0] || defaultOnboardingStoragePath(),
         pendingFlutterLegacyMigration: null
       }
     }

@@ -7,6 +7,7 @@ export const CLOUD_LAB = process.env.AINOTE_CLOUD_LAB === '1'
 export const AINOTE_SANDBOX = CLOUD_LAB || process.env.AINOTE_SANDBOX === '1'
 /** 自用版（2.1.0）：独立 appId / userData / 默认工作区，不参与上游更新 */
 export const AINOTE_PERSONAL = process.env.AINOTE_PERSONAL === '1' && !AINOTE_SANDBOX
+export const AINOTE_STABLE = process.env.AINOTE_STABLE === '1' && AINOTE_PERSONAL
 export const AINOTE_ISOLATED_TEST = process.env.AINOTE_ISOLATED_TEST === '1' && AINOTE_PERSONAL
 export const DESKTOP_DEV_APP_ID = AINOTE_SANDBOX ? 'com.ainote.s3test' : 'com.baishou.baishou.dev'
 export const DESKTOP_PERSONAL_APP_ID = 'com.ainote.personal'
@@ -26,6 +27,7 @@ export function isDesktopDevBuild(): boolean {
 
 /** 当前构建使用的 AppUserModelId（正式版 / 开发端 / 自用版互不相同） */
 export function desktopAppUserModelId(): string {
+  if (AINOTE_STABLE) return 'com.ainote.stable'
   if (AINOTE_ISOLATED_TEST) return 'com.ainote.cleanup.test'
   if (CLOUD_LAB) return 'com.ainote.cloudlab'
   if (AINOTE_PERSONAL) return DESKTOP_PERSONAL_APP_ID
@@ -59,6 +61,7 @@ export const DESKTOP_BUILD_TAG: string = (process.env.AINOTE_BUILD_TAG ?? '').tr
 
 /** 窗口标题：测试实例显示「白守 [测试端 A] #构建号」，正式版保持原样。 */
 export function desktopWindowTitle(): string {
+  if (AINOTE_STABLE) return 'AINote'
   if (AINOTE_ISOLATED_TEST) return 'AINote 官方信息清理测试版'
   if (CLOUD_LAB) return '白守 云同步测试版'
   if (!DESKTOP_INSTANCE_LABEL) return DESKTOP_APP_NAME
@@ -119,13 +122,17 @@ export function configureDesktopAppIdentity(): void {
     app.setAppUserModelId(desktopAppUserModelId())
   }
 
-  if (AINOTE_ISOLATED_TEST) {
-    app.setName('AINote 官方信息清理测试版')
+  if (AINOTE_STABLE || AINOTE_ISOLATED_TEST) {
+    app.setName(AINOTE_STABLE ? 'AINote' : 'AINote 官方信息清理测试版')
     if (hasExplicitUserDataDirSwitch()) return
-    const profile = join(app.getPath('appData'), 'AINote-Cleanup-Test')
+    const profile = join(
+      app.getPath('appData'),
+      AINOTE_STABLE ? 'AINote-Stable' : 'AINote-Cleanup-Test'
+    )
     // 2.3.0 stored the profile on D:. Only reuse an actual existing profile.
     const legacy = 'D:\\AINote-Cloud-Test\\TestData\\OfficialCleanup\\Windows'
     const useLegacy =
+      !AINOTE_STABLE &&
       process.platform === 'win32' &&
       !existsSync(join(profile, 'baishou_settings.json')) &&
       existsSync(join(legacy, 'baishou_settings.json')) &&

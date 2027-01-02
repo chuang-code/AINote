@@ -157,6 +157,40 @@ describe('desktop onboarding completion', () => {
     )
   })
 
+  it('starts stable onboarding once and keeps the chosen root across upgrades', async () => {
+    vi.stubEnv('AINOTE_STABLE', '1')
+    try {
+      const testDir = join(sandbox.root, 'appData', 'AINote-Cleanup-Test')
+      await fs.mkdir(testDir, { recursive: true })
+      const testFile = join(testDir, 'baishou_settings.json')
+      const fixture = JSON.stringify({
+        onboarding_completed: true,
+        custom_storage_root: testDir,
+        sync: 'test'
+      })
+      await fs.writeFile(testFile, fixture)
+      const oldDir = join(sandbox.root, 'appData', '@baishou', 'desktop')
+      await fs.mkdir(oldDir, { recursive: true })
+      await fs.writeFile(join(oldDir, 'baishou_settings.json'), fixture)
+      expect(await resolveDesktopStorageBootstrap(settingsPath)).toMatchObject({
+        needsOnboarding: true,
+        storageRoot: join(sandbox.root, 'userData', 'Vaults')
+      })
+      const chosen = join(sandbox.root, 'stable-notes')
+      await writeDesktopOnboardingDirectory(settingsPath, chosen)
+      expect((await resolveDesktopStorageBootstrap(settingsPath)).needsOnboarding).toBe(true)
+      await finishDesktopOnboarding(settingsPath)
+      expect(await resolveDesktopStorageBootstrap(settingsPath)).toMatchObject({
+        needsOnboarding: false,
+        storageRoot: chosen
+      })
+      expect(JSON.parse(await fs.readFile(settingsPath, 'utf8'))).not.toHaveProperty('sync')
+      expect(await fs.readFile(testFile, 'utf8')).toBe(fixture)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('persists a user-selected directory outside the test profile and restores it on restart', async () => {
     vi.stubEnv('AINOTE_ISOLATED_TEST', '1')
     vi.stubEnv('AINOTE_CLOUD_LAB', '0')

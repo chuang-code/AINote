@@ -1,5 +1,7 @@
 # AINote 自建云第一阶段交接
 
+> 历史交付记录。当前基线见 [AI 接手说明](AI-HANDOFF.md)，新方案见 [自建云与 S3 直传](ainote-cloud-s3-next.md)。
+
 2026-12-31 · 基线 `ainote-v2.2.0`（`db24417`） · 上游 [BaiShou v2.0.20](https://github.com/foxletters-hq/BaiShou/tree/v2.0.20)
 
 ## 代码入口

@@ -130,6 +130,7 @@ _agent/
 opencode.json
 opencode.jsonc
 AGENTS.md
+!/AGENTS.md
 CLAUDE.md
 GEMINI.md
 SCOPE.md

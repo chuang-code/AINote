@@ -72,7 +72,7 @@ object ExternalStorageFiles {
         } else if (StoragePermissionHelper.hasStandardStoragePermission(context)) {
             return true
         }
-        return context.packageName != "com.ainote.cleanup.test" && StoragePermissionHelper.probeBaiShouRootWritable()
+        return !StoragePermissionHelper.usesPrivateDefault(context) && StoragePermissionHelper.probeBaiShouRootWritable()
     }
 
     internal fun useTreeAccess(context: Context, uri: String): Boolean {
@@ -191,7 +191,7 @@ object ExternalStorageFiles {
         if (StorageTreeAccess.hasPersistedTree(context)) {
             return StorageTreeAccess.probeWritable(context)
         }
-        return context.packageName != "com.ainote.cleanup.test" && StoragePermissionHelper.probeBaiShouRootWritable()
+        return !StoragePermissionHelper.usesPrivateDefault(context) && StoragePermissionHelper.probeBaiShouRootWritable()
     }
 
     fun getInfo(context: Context, uri: String): Map<String, Any?> {
